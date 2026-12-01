@@ -5,6 +5,7 @@ import {
   iniciarSesionUsuario,
   obtenerPerfilesDisponibles,
   obtenerSesionUsuario,
+  restaurarSesionUsuario,
   UsuarioApiError,
   type PerfilDisponible,
   type SesionUsuario,
@@ -79,6 +80,24 @@ export default function CrearUsuario() {
   const [guardando, setGuardando] = useState(false)
   const [errorFoto, setErrorFoto] = useState('')
   const [fotoVista, setFotoVista] = useState('')
+  const [restaurandoSesion, setRestaurandoSesion] = useState(
+    () => obtenerSesionUsuario() === null,
+  )
+
+  useEffect(() => {
+    let vigente = true
+    restaurarSesionUsuario()
+      .then((usuario) => {
+        if (vigente && usuario) setSesion(usuario)
+      })
+      .finally(() => {
+        if (vigente) setRestaurandoSesion(false)
+      })
+
+    return () => {
+      vigente = false
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -102,8 +121,7 @@ export default function CrearUsuario() {
       .catch((error: unknown) => {
         if (!vigente) return
         if (error instanceof UsuarioApiError && error.status === 401) {
-          cerrarSesionUsuario()
-          setSesion(null)
+          limpiarEstadoSesion()
           setErrorLogin('La sesión expiró. Inicia sesión de nuevo.')
         }
         setErrorCarga(
@@ -145,8 +163,7 @@ export default function CrearUsuario() {
     }
   }
 
-  function cerrarSesion() {
-    cerrarSesionUsuario()
+  function limpiarEstadoSesion() {
     setSesion(null)
     setRol(null)
     setPerfilId('')
@@ -156,6 +173,11 @@ export default function CrearUsuario() {
     setMensaje('')
     setRegistroExitoso(false)
     setEstadoCarga('inactivo')
+  }
+
+  async function cerrarSesion() {
+    await cerrarSesionUsuario()
+    limpiarEstadoSesion()
   }
 
   function seleccionarRol(nuevoRol: RolFormulario) {
@@ -285,7 +307,7 @@ export default function CrearUsuario() {
       }
     } catch (error: unknown) {
       if (error instanceof UsuarioApiError && error.status === 401) {
-        cerrarSesion()
+        limpiarEstadoSesion()
         setErrorLogin('La sesión expiró. Inicia sesión de nuevo.')
         return
       }
@@ -312,7 +334,18 @@ export default function CrearUsuario() {
       </header>
 
       <>
-        {!sesion && (
+        {!sesion && restaurandoSesion && (
+          <div className="usuario-panel">
+            <div className="usuario-panel__titulo">
+              <div>
+                <h2>Restaurando sesión…</h2>
+                <p>Verificando la cookie de sesión segura.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {!sesion && !restaurandoSesion && (
           <form
             className="usuario-panel usuario-login"
             onSubmit={iniciarSesion}
@@ -383,7 +416,7 @@ export default function CrearUsuario() {
               </div>
               <button
                 className="usuario-boton usuario-boton--secundario"
-                onClick={cerrarSesion}
+                onClick={() => void cerrarSesion()}
                 type="button"
               >
                 Cerrar sesión

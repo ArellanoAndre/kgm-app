@@ -53,18 +53,42 @@ export class UsuarioApiError extends Error {
   }
 }
 
+type RespuestaSesion = {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  usuario: SesionUsuario
+}
+
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
   'http://localhost:3000'
 
+const CREDENCIALES: RequestCredentials = 'include'
+
+const MENSAJE_SIN_CONEXION =
+  'No fue posible conectar con la API. Comprueba que esté disponible.'
+
 let tokenAcceso: string | null = null
 let sesionActual: SesionUsuario | null = null
 
-function obtenerToken(): string {
-  if (!tokenAcceso) {
-    throw new UsuarioApiError('La sesión expiró. Inicia sesión de nuevo.', 401)
+function limpiarSesion(): void {
+  tokenAcceso = null
+  sesionActual = null
+}
+
+function aplicarSesion(body: RespuestaSesion): SesionUsuario {
+  if (body.usuario.rol !== 'ADMINISTRADOR') {
+    limpiarSesion()
+    throw new UsuarioApiError(
+      'Solo un administrador escolar puede acceder a la creación de usuarios.',
+      403,
+    )
   }
-  return tokenAcceso
+
+  tokenAcceso = body.accessToken
+  sesionActual = body.usuario
+  return body.usuario
 }
 
 async function procesarError(response: Response): Promise<never> {
@@ -82,13 +106,88 @@ async function procesarError(response: Response): Promise<never> {
   throw new UsuarioApiError(message, response.status)
 }
 
+async function renovarSesion(): Promise<SesionUsuario> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: CREDENCIALES,
+    })
+  } catch {
+    limpiarSesion()
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
+  }
+
+  if (!response.ok) {
+    limpiarSesion()
+    return procesarError(response)
+  }
+
+  const body = (await response.json()) as RespuestaSesion
+  return aplicarSesion(body)
+}
+
+async function solicitarConSesion(
+  ruta: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  if (!tokenAcceso) {
+    await renovarSesion()
+  }
+  if (!tokenAcceso) {
+    throw new UsuarioApiError('La sesión expiró. Inicia sesión de nuevo.', 401)
+  }
+
+  const ejecutar = (token: string): Promise<Response> => {
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', `Bearer ${token}`)
+    return fetch(`${API_URL}${ruta}`, {
+      ...init,
+      credentials: CREDENCIALES,
+      headers,
+    })
+  }
+
+  let response: Response
+  try {
+    response = await ejecutar(tokenAcceso)
+  } catch {
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
+  }
+
+  if (response.status !== 401) return response
+
+  await renovarSesion()
+  if (!tokenAcceso) {
+    throw new UsuarioApiError('La sesión expiró. Inicia sesión de nuevo.', 401)
+  }
+
+  try {
+    return await ejecutar(tokenAcceso)
+  } catch {
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
+  }
+}
+
 export function obtenerSesionUsuario(): SesionUsuario | null {
   return sesionActual
 }
 
-export function cerrarSesionUsuario(): void {
-  tokenAcceso = null
-  sesionActual = null
+export async function restaurarSesionUsuario(): Promise<SesionUsuario | null> {
+  if (sesionActual) return sesionActual
+  try {
+    return await renovarSesion()
+  } catch {
+    return null
+  }
+}
+
+export async function cerrarSesionUsuario(): Promise<void> {
+  await fetch(`${API_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: CREDENCIALES,
+  }).catch(() => undefined)
+  limpiarSesion()
 }
 
 export async function iniciarSesionUsuario(
@@ -99,51 +198,26 @@ export async function iniciarSesionUsuario(
   try {
     response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
+      credentials: CREDENCIALES,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim().toLocaleLowerCase(), password }),
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     })
   } catch {
-    throw new UsuarioApiError(
-      'No fue posible conectar con la API. Comprueba que esté disponible.',
-      0,
-    )
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
   }
 
   if (!response.ok) return procesarError(response)
 
-  const body = (await response.json()) as {
-    accessToken: string
-    usuario: SesionUsuario
-  }
-  if (body.usuario.rol !== 'ADMINISTRADOR') {
-    throw new UsuarioApiError(
-      'Solo un administrador escolar puede acceder a la creación de usuarios.',
-      403,
-    )
-  }
-
-  tokenAcceso = body.accessToken
-  sesionActual = body.usuario
-  return body.usuario
+  const body = (await response.json()) as RespuestaSesion
+  return aplicarSesion(body)
 }
 
 export async function obtenerPerfilesDisponibles(
   rol: 'DOCENTE' | 'TUTOR',
 ): Promise<PerfilDisponible[]> {
-  let response: Response
-  try {
-    response = await fetch(
-      `${API_URL}/usuarios/opciones?rol=${encodeURIComponent(rol)}`,
-      {
-        headers: { Authorization: `Bearer ${obtenerToken()}` },
-      },
-    )
-  } catch {
-    throw new UsuarioApiError(
-      'No fue posible conectar con la API. Comprueba que esté disponible.',
-      0,
-    )
-  }
+  const response = await solicitarConSesion(
+    `/usuarios/opciones?rol=${encodeURIComponent(rol)}`,
+  )
   if (!response.ok) return procesarError(response)
 
   const perfiles = (await response.json()) as PerfilDisponible[]
@@ -161,37 +235,26 @@ export async function crearUsuario(
   datos: DatosCreacionUsuario,
 ): Promise<UsuarioCreado> {
   let response: Response
-  try {
-    if (datos.rol === 'ADMINISTRADOR') {
-      const body = new FormData()
-      body.set('rol', datos.rol)
-      body.set('nombre', datos.nombre)
-      body.set('email', datos.email.trim().toLocaleLowerCase())
-      body.set('telefono', datos.telefono)
-      body.set('password', datos.password)
-      if (datos.foto) body.set('foto', datos.foto)
 
-      response = await fetch(`${API_URL}/usuarios`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${obtenerToken()}` },
-        body,
-      })
-    } else {
-      response = await fetch(`${API_URL}/usuarios`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${obtenerToken()}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(datos),
-      })
-    }
-  } catch (error) {
-    if (error instanceof UsuarioApiError) throw error
-    throw new UsuarioApiError(
-      'No fue posible conectar con la API. Comprueba que esté disponible.',
-      0,
-    )
+  if (datos.rol === 'ADMINISTRADOR') {
+    const body = new FormData()
+    body.set('rol', datos.rol)
+    body.set('nombre', datos.nombre)
+    body.set('email', datos.email.trim().toLowerCase())
+    body.set('telefono', datos.telefono)
+    body.set('password', datos.password)
+    if (datos.foto) body.set('foto', datos.foto)
+
+    response = await solicitarConSesion('/usuarios', {
+      method: 'POST',
+      body,
+    })
+  } else {
+    response = await solicitarConSesion('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    })
   }
 
   if (!response.ok) return procesarError(response)
