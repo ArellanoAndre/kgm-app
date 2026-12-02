@@ -1,0 +1,18 @@
+.gestion-roles__encabezado { align-items: flex-start; gap: 18px; }
+.gestion-roles__filtros { display: grid; grid-template-columns: minmax(220px, 1.5fr) repeat(2, minmax(150px, .7fr)) auto; gap: 12px; align-items: end; margin: 18px 0; padding: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.gestion-roles__filtros label { display: grid; gap: 6px; color: #334155; font-size: 13px; font-weight: 600; }
+.gestion-roles__filtros input, .gestion-roles__filtros select, .gestion-roles__tabla select { min-height: 40px; padding: 7px 10px; color: var(--color-text); background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius-sm); font: inherit; }
+.gestion-roles__tabla-contenedor { overflow-x: auto; margin-top: 16px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); }
+.gestion-roles__tabla { width: 100%; border-collapse: collapse; min-width: 880px; }
+.gestion-roles__tabla th, .gestion-roles__tabla td { padding: 13px 14px; text-align: left; border-bottom: 1px solid var(--color-border); font-size: 13px; vertical-align: middle; }
+.gestion-roles__tabla th { color: #64748b; background: #f8fafc; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
+.gestion-roles__tabla tbody tr:last-child td { border-bottom: 0; }
+.gestion-roles__badge, .gestion-roles__estado { display: inline-flex; align-items: center; min-height: 26px; padding: 4px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.gestion-roles__badge--administrador { color: #1d4ed8; background: #dbeafe; }
+.gestion-roles__badge--docente { color: #6d28d9; background: #ede9fe; }
+.gestion-roles__badge--tutor { color: #0f766e; background: #ccfbf1; }
+.gestion-roles__estado { color: #166534; background: #dcfce7; }
+.gestion-roles__vacio { padding: 28px !important; color: var(--color-text-secondary); text-align: center !important; }
+.gestion-roles__acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+@media (max-width: 900px) { .gestion-roles__filtros { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .gestion-roles__filtros { grid-template-columns: 1fr; } .gestion-roles__encabezado { flex-direction: column; } }

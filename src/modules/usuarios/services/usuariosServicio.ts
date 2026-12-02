@@ -8,6 +8,31 @@ export type SesionUsuario = {
   nombre: string
 }
 
+
+export type EstadoUsuarioApi = 'ACTIVO' | 'INACTIVO'
+
+export type UsuarioResumen = {
+  id: number
+  nombre: string
+  email: string
+  rol: RolUsuarioApi
+  estado: EstadoUsuarioApi
+  createdAt: string | null
+  sesionAnteriorRevocada?: boolean
+}
+
+export type RolCatalogo = {
+  id: RolUsuarioApi
+  nombre: string
+  descripcion: string
+}
+
+export type FiltrosUsuarios = {
+  rol?: RolUsuarioApi
+  estado?: EstadoUsuarioApi
+  buscar?: string
+}
+
 export type PerfilDisponible = {
   id: number
   nombreCompleto: string
@@ -260,3 +285,37 @@ export async function crearUsuario(
   if (!response.ok) return procesarError(response)
   return (await response.json()) as UsuarioCreado
 }
+
+export async function obtenerCatalogoRoles(): Promise<RolCatalogo[]> {
+  const response = await solicitarConSesion('/usuarios/roles')
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as RolCatalogo[]
+}
+
+export async function listarUsuarios(
+  filtros: FiltrosUsuarios = {},
+): Promise<UsuarioResumen[]> {
+  const params = new URLSearchParams()
+  if (filtros.rol) params.set('rol', filtros.rol)
+  if (filtros.estado) params.set('estado', filtros.estado)
+  if (filtros.buscar?.trim()) params.set('buscar', filtros.buscar.trim())
+
+  const query = params.toString()
+  const response = await solicitarConSesion(`/usuarios${query ? `?${query}` : ''}`)
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as UsuarioResumen[]
+}
+
+export async function actualizarRolUsuario(
+  usuarioId: number,
+  rol: RolUsuarioApi,
+): Promise<UsuarioResumen> {
+  const response = await solicitarConSesion(`/usuarios/${usuarioId}/rol`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rol }),
+  })
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as UsuarioResumen
+}
+
