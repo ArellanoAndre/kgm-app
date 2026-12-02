@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   MODULOS_BARRA_LATERAL,
   OPCIONES_ALUMNOS,
@@ -110,7 +111,7 @@ function BarraLateral({
     <aside
       className={`barra-lateral${haySubmenuAbierto ? ' barra-lateral--submenu-abierto' : ''}`}
     >
-      <a aria-label="Escuela, inicio" className="barra-lateral__marca" href="/">
+      <Link aria-label="Escuela, inicio" className="barra-lateral__marca" to="/">
         <span aria-hidden="true" className="barra-lateral__icono-marca">
           <svg fill="none" viewBox="0 0 24 24">
             <path
@@ -123,7 +124,7 @@ function BarraLateral({
           </svg>
         </span>
         <span className="barra-lateral__nombre-marca">Escuela</span>
-      </a>
+      </Link>
 
       <nav aria-label="Módulos" className="barra-lateral__navegacion">
         <p className="barra-lateral__etiqueta-seccion">Módulos</p>
@@ -209,7 +210,6 @@ function BarraLateral({
                           }
                           className={`barra-lateral__opcion${opcionAlumnosActiva === opcion.id ? ' barra-lateral__opcion--activa' : ''}`}
                           onClick={() => {
-                            alCambiarModulo('alumnos')
                             alCambiarOpcionAlumnos(opcion.id)
                           }}
                           type="button"
@@ -236,7 +236,6 @@ function BarraLateral({
                           }
                           className={`barra-lateral__opcion${opcionGestionAcademicaActiva === opcion.id ? ' barra-lateral__opcion--activa' : ''}`}
                           onClick={() => {
-                            alCambiarModulo('gestion-academica')
                             alCambiarOpcionGestionAcademica(opcion.id)
                           }}
                           type="button"
@@ -261,7 +260,6 @@ function BarraLateral({
                             }
                             className={`barra-lateral__opcion${opcionUsuariosActiva === opcion.id ? ' barra-lateral__opcion--activa' : ''}`}
                             onClick={() => {
-                              alCambiarModulo('usuarios')
                               alCambiarOpcionUsuarios(opcion.id)
                             }}
                             type="button"

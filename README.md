@@ -38,10 +38,34 @@ See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rule
 Este proyecto se levanta junto con `kgm-api` usando el `docker-compose.yml` de ese repositorio:
 
 ```bash
-cd ../kgm-api-spring
+cd ../kgm-api
 docker compose up -d --build
 ```
 
 El frontend queda disponible en http://localhost:5173 con recarga en caliente.
 
 La pantalla de Docentes usa `VITE_API_URL` y `VITE_ESCUELA_ID`. Al correr con Docker Compose, el ID se configura con `ESCUELA_ID` en el `.env` del repositorio `kgm-api`; para desarrollo local, copia `.env.example` como `.env` y ajusta los valores.
+
+## Rutas de la aplicación
+
+La navegación usa `react-router-dom` con `BrowserRouter`. Las secciones principales tienen URL propia, por ejemplo:
+
+- `/alumnos`, `/alumnos/registrar` y `/alumnos/editar`
+- `/alumnos/registrar-tutor` y `/alumnos/:alumnoId/tutores/nuevo`
+- `/alumnos/expediente-digital` y `/alumnos/:alumnoId/expediente-digital`
+- `/docentes`
+- `/gestion-academica/ciclos-escolares`, `/gestion-academica/grados-grupos`, `/gestion-academica/materias`, `/gestion-academica/asignar-alumno-grupo` y `/gestion-academica/asignaciones-academicas`
+- `/reportes` y `/reportes/calificaciones`
+- `/usuarios/control-acceso`, `/usuarios/crear` y `/usuarios/roles`
+
+La raíz `/` redirige a Gestión académica → Grados y grupos. Las rutas conservan nombres de recursos usados por la API cuando corresponde, pero representan pantallas del frontend.
+
+La restauración de sesión sigue usando la cookie segura existente y la solicitud `POST /auth/refresh`; no requiere variables de entorno nuevas. Para que una URL interna funcione también al abrirla directamente o recargarla en producción, el servidor web debe devolver `index.html` para rutas que no correspondan a archivos estáticos (fallback SPA). En Nginx, por ejemplo:
+
+```nginx
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+
+Vite aplica ese fallback durante desarrollo y con `npm run preview`. Si se despliega la app bajo un subdirectorio en lugar de la raíz del dominio, también se deben configurar `base` de Vite y `basename` de `BrowserRouter` de acuerdo con el proveedor de hosting.

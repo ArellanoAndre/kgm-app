@@ -77,16 +77,29 @@ function BarraSuperior({
         </button>
 
         <button
-          aria-label={`Perfil de ${nombreUsuario}`}
-          className="barra-superior__usuario"
+          aria-label={nombreUsuario ? `Perfil de ${nombreUsuario}` : 'Iniciar sesión'}
+          className={`barra-superior__usuario${nombreUsuario ? '' : ' barra-superior__usuario--vacio'}`}
           onClick={alAbrirPerfil}
-          title={nombreUsuario}
+          title={nombreUsuario || 'Iniciar sesión'}
           type="button"
         >
           {fotoUsuario ? (
             <img alt="" src={fotoUsuario} />
-          ) : (
+          ) : inicialesUsuario ? (
             <span>{inicialesUsuario}</span>
+          ) : (
+            <svg
+              aria-hidden="true"
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="1.8"
+              viewBox="0 0 24 24"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4.5 21a7.5 7.5 0 0 1 15 0" />
+            </svg>
           )}
         </button>
       </div>

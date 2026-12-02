@@ -121,6 +121,16 @@
   object-fit: cover;
 }
 
+.barra-superior__usuario--vacio {
+  color: #64748b;
+  background: #e2e8f0;
+}
+
+.barra-superior__usuario--vacio svg {
+  width: 20px;
+  height: 20px;
+}
+
 @media (max-width: 640px) {
   .barra-superior {
     min-height: 56px;

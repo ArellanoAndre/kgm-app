@@ -6,6 +6,7 @@ export type SesionUsuario = {
   email: string
   rol: RolUsuarioApi
   nombre: string
+  foto: string | null
 }
 
 
@@ -103,17 +104,16 @@ function limpiarSesion(): void {
 }
 
 function aplicarSesion(body: RespuestaSesion): SesionUsuario {
-  if (body.usuario.rol !== 'ADMINISTRADOR') {
-    limpiarSesion()
-    throw new UsuarioApiError(
-      'Solo un administrador escolar puede acceder a la creación de usuarios.',
-      403,
-    )
-  }
-
   tokenAcceso = body.accessToken
-  sesionActual = body.usuario
-  return body.usuario
+  sesionActual = {
+    ...body.usuario,
+    foto: body.usuario.foto
+      ? body.usuario.foto.startsWith('http')
+        ? body.usuario.foto
+        : `${API_URL}${body.usuario.foto.startsWith('/') ? '' : '/'}${body.usuario.foto}`
+      : null,
+  }
+  return sesionActual
 }
 
 async function procesarError(response: Response): Promise<never> {
