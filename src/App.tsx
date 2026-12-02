@@ -304,7 +304,13 @@ export function App() {
     },
     {
       path: RUTAS_APP.usuarios.roles,
-      element: <GestionRoles />,
+      element: (
+        <GestionRoles
+          alSesionExpirada={invalidarSesion}
+          restaurandoSesion={restaurandoSesion}
+          sesion={sesion}
+        />
+      ),
     },
     {
       path: '*',
