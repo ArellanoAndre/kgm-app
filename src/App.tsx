@@ -12,7 +12,6 @@ import DashboardLayout from './components/layout/DashboardLayout'
 import DialogoPerfil from './components/layout/DialogoPerfil'
 import type {
   ModuloId,
-  OpcionAlumnosId,
   OpcionGestionAcademicaId,
   OpcionUsuariosId,
 } from './components/layout/modulosBarraLateral'
@@ -44,7 +43,6 @@ import {
 import {
   estadoRuta,
   rutaModulo,
-  rutaOpcionAlumnos,
   rutaOpcionGestionAcademica,
   rutaOpcionUsuarios,
   RUTAS_APP,
@@ -67,13 +65,13 @@ function RutaRegistrarTutor() {
   const id = Number(alumnoId)
 
   if (!Number.isSafeInteger(id) || id < 1) {
-    return <Navigate replace to={RUTAS_APP.alumnos.seleccionarTutor} />
+    return <Navigate replace to={RUTAS_APP.alumnos.consulta} />
   }
 
   return (
     <RegistrarTutor
       alumnoId={id}
-      onCancel={() => navigate(RUTAS_APP.alumnos.seleccionarTutor)}
+      onCancel={() => navigate(RUTAS_APP.alumnos.consulta)}
     />
   )
 }
@@ -84,13 +82,13 @@ function RutaExpedienteDigital() {
   const id = Number(alumnoId)
 
   if (!Number.isSafeInteger(id) || id < 1) {
-    return <Navigate replace to={RUTAS_APP.alumnos.seleccionarExpediente} />
+    return <Navigate replace to={RUTAS_APP.alumnos.consulta} />
   }
 
   return (
     <ExpedienteDigital
       alumnoId={id}
-      onVolver={() => navigate(RUTAS_APP.alumnos.seleccionarExpediente)}
+      onVolver={() => navigate(RUTAS_APP.alumnos.consulta)}
     />
   )
 }
@@ -180,10 +178,6 @@ export function App() {
     navigate(rutaModulo(modulo))
   }
 
-  function cambiarOpcionAlumnos(opcion: OpcionAlumnosId) {
-    navigate(rutaOpcionAlumnos(opcion))
-  }
-
   function cambiarOpcionGestionAcademica(
     opcion: OpcionGestionAcademicaId,
   ) {
@@ -201,7 +195,7 @@ export function App() {
   const modulosPermitidos = modulosPermitidosParaRol(sesion?.rol ?? null)
   const rutaInicio =
     sesion?.rol === 'ADMINISTRADOR'
-      ? RUTAS_APP.gestionAcademica.gradosGrupos
+      ? RUTAS_APP.alumnos.consulta
       : sesion?.rol === 'DOCENTE'
         ? RUTAS_APP.calificaciones.consultaActualizacion
         : null
@@ -215,7 +209,6 @@ export function App() {
       path: '/alumnos',
       element: (
         <ConsultarAlumnos
-          modo="consulta"
           alNuevoAlumno={() => navigate(RUTAS_APP.alumnos.registrar)}
           alRegistrarTutor={(alumno) =>
             navigate(RUTAS_APP.alumnos.registrarTutor(alumno.id))
@@ -231,32 +224,6 @@ export function App() {
       element: (
         <RegistrarAlumno
           alVolver={() => navigate(RUTAS_APP.alumnos.consulta)}
-        />
-      ),
-    },
-    {
-      path: RUTAS_APP.alumnos.editar,
-      element: <ConsultarAlumnos modo="editar" />,
-    },
-    {
-      path: RUTAS_APP.alumnos.seleccionarTutor,
-      element: (
-        <ConsultarAlumnos
-          modo="tutor"
-          alRegistrarTutor={(alumno) =>
-            navigate(RUTAS_APP.alumnos.registrarTutor(alumno.id))
-          }
-        />
-      ),
-    },
-    {
-      path: RUTAS_APP.alumnos.seleccionarExpediente,
-      element: (
-        <ConsultarAlumnos
-          modo="expediente"
-          alAbrirExpediente={(alumno) =>
-            navigate(RUTAS_APP.alumnos.expediente(alumno.id))
-          }
         />
       ),
     },
@@ -422,7 +389,6 @@ export function App() {
         alAbrirPerfil={() => setPerfilAbierto(true)}
         alCambiarBusqueda={setBusqueda}
         alCambiarModulo={cambiarModulo}
-        alCambiarOpcionAlumnos={cambiarOpcionAlumnos}
         alCambiarOpcionGestionAcademica={cambiarOpcionGestionAcademica}
         alCambiarOpcionUsuarios={cambiarOpcionUsuarios}
         fotoUsuario={sesion?.foto ?? undefined}
@@ -430,7 +396,6 @@ export function App() {
         moduloActivo={rutaActual.modulo}
         nombreUsuario={sesion?.nombre ?? ''}
         notificacionesPendientes={3}
-        opcionAlumnosActiva={rutaActual.opcionAlumnos}
         opcionGestionAcademicaActiva={rutaActual.opcionGestionAcademica}
         opcionUsuariosActiva={rutaActual.opcionUsuarios}
         rolUsuario={sesion?.rol ?? null}

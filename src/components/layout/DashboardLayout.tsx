@@ -3,7 +3,6 @@ import BarraLateral from './BarraLateral'
 import BarraSuperior from './BarraSuperior'
 import type {
   ModuloId,
-  OpcionAlumnosId,
   OpcionGestionAcademicaId,
   OpcionUsuariosId,
 } from './modulosBarraLateral'
@@ -15,8 +14,6 @@ type PropiedadesDashboardLayout = {
   rolUsuario: RolUsuarioApi | null
   moduloActivo: ModuloId
   alCambiarModulo: (modulo: ModuloId) => void
-  opcionAlumnosActiva: OpcionAlumnosId | null
-  alCambiarOpcionAlumnos: (opcion: OpcionAlumnosId) => void
   opcionGestionAcademicaActiva: OpcionGestionAcademicaId | null
   alCambiarOpcionGestionAcademica: (opcion: OpcionGestionAcademicaId) => void
   opcionUsuariosActiva: OpcionUsuariosId | null
@@ -36,8 +33,6 @@ export default function DashboardLayout({
   rolUsuario,
   moduloActivo,
   alCambiarModulo,
-  opcionAlumnosActiva,
-  alCambiarOpcionAlumnos,
   opcionGestionAcademicaActiva,
   alCambiarOpcionGestionAcademica,
   opcionUsuariosActiva,
@@ -56,11 +51,9 @@ export default function DashboardLayout({
       <BarraLateral
         rolUsuario={rolUsuario}
         alCambiarModulo={alCambiarModulo}
-        alCambiarOpcionAlumnos={alCambiarOpcionAlumnos}
         alCambiarOpcionGestionAcademica={alCambiarOpcionGestionAcademica}
         alCambiarOpcionUsuarios={alCambiarOpcionUsuarios}
         moduloActivo={moduloActivo}
-        opcionAlumnosActiva={opcionAlumnosActiva}
         opcionGestionAcademicaActiva={opcionGestionAcademicaActiva}
         opcionUsuariosActiva={opcionUsuariosActiva}
       />
