@@ -91,6 +91,7 @@ const API_URL =
   'http://localhost:3000'
 
 const CREDENCIALES: RequestCredentials = 'include'
+const CABECERA_PORTAL = { 'X-KGM-Portal': 'admin' }
 
 const MENSAJE_SIN_CONEXION =
   'No fue posible conectar con la API. Comprueba que esté disponible.'
@@ -137,6 +138,7 @@ async function renovarSesion(): Promise<SesionUsuario> {
     response = await fetch(`${API_URL}/auth/refresh`, {
       method: 'POST',
       credentials: CREDENCIALES,
+      headers: CABECERA_PORTAL,
     })
   } catch {
     limpiarSesion()
@@ -218,6 +220,7 @@ export async function cerrarSesionUsuario(): Promise<void> {
   await fetch(`${API_URL}/auth/logout`, {
     method: 'POST',
     credentials: CREDENCIALES,
+    headers: CABECERA_PORTAL,
   }).catch(() => undefined)
   limpiarSesion()
 }
@@ -231,7 +234,10 @@ export async function iniciarSesionUsuario(
     response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       credentials: CREDENCIALES,
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...CABECERA_PORTAL,
+      },
       body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     })
   } catch {

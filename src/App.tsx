@@ -124,7 +124,11 @@ function PaginaAcceso({
         <h1 id="pagina-acceso-titulo">{titulo}</h1>
         <p>{mensaje}</p>
         {textoAccion && alAccionar && (
-          <button type="button" onClick={alAccionar}>
+          <button
+            className="area-prueba__accion"
+            type="button"
+            onClick={alAccionar}
+          >
             {textoAccion}
           </button>
         )}
