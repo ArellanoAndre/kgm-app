@@ -31,10 +31,20 @@
   font-size: 14px;
 }
 
-.calificaciones-demo {
-  margin: -8px 0 0;
-  color: #7b8493;
+.calificaciones-error {
+  margin: 0;
+  padding: 12px 16px;
+  color: #b42318;
+  background: #fff1f0;
+  border: 1px solid #fecdca;
+  border-radius: 5px;
   font-size: 13px;
+}
+
+.calificaciones-estado-carga {
+  margin: 0;
+  color: #7b8493;
+  font-size: 14px;
 }
 
 .calificaciones-filtros {
@@ -146,6 +156,18 @@
   color: #9a6700;
   background: #fffbeb;
   border-color: #fde68a;
+}
+
+.calificaciones-aviso--periodo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.calificaciones-aviso--periodo > div {
+  display: grid;
+  gap: 4px;
 }
 
 .calificaciones-aviso--validacion {
@@ -274,6 +296,24 @@
 .calificaciones-tabla__observaciones {
   min-width: 185px;
   color: #7b8493 !important;
+}
+
+.calificaciones-tabla__observacion {
+  width: 100%;
+  min-width: 160px;
+  height: 36px;
+  padding: 0 8px;
+  color: #394150;
+  background: #fff;
+  border: 1px solid #dfe3e9;
+  border-radius: 6px;
+  font: inherit;
+}
+
+.calificaciones-tabla__observacion:disabled {
+  color: #7b8493;
+  background: #f3f4f6;
+  cursor: not-allowed;
 }
 
 .calificaciones-estado {
@@ -460,5 +500,10 @@
 
   .calificaciones-cambios__acciones .calificaciones-boton--primario {
     grid-column: 1 / -1;
+  }
+
+  .calificaciones-aviso--periodo {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

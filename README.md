@@ -61,7 +61,7 @@ La navegación usa `react-router-dom` con `BrowserRouter`. Las secciones princip
 
 La raíz `/` redirige a Gestión académica → Grados y grupos. Las rutas conservan nombres de recursos usados por la API cuando corresponde, pero representan pantallas del frontend.
 
-El módulo **Calificaciones** muestra actualmente la pantalla de HU-3.2 para consultar y actualizar notas. Es una demostración frontend con alumnos y calificaciones de ejemplo: las modificaciones, confirmaciones e historial solo viven en memoria y no se envían ni guardan en la API. El periodo 1 aparece abierto para edición; los demás periodos de ejemplo están bloqueados.
+El módulo **Calificaciones** conecta la pantalla HU-3.2 con la API. Los filtros y periodos se cargan desde las asignaciones del usuario; el backend permite acceso a administradores y docentes, limitando a cada docente a sus propias asignaciones. Los periodos se configuran al registrar la materia (1–12), se crean cerrados por asignación y ciclo, y pueden abrirse o cerrarse desde la consulta. Las notas y observaciones se validan y guardan en la API, que conserva el historial de cambios. El API necesita tener aplicada la migración `20261201090000_hu32_periodos_y_historial`.
 
 La restauración de sesión sigue usando la cookie segura existente y la solicitud `POST /auth/refresh`; no requiere variables de entorno nuevas. Para que una URL interna funcione también al abrirla directamente o recargarla en producción, el servidor web debe devolver `index.html` para rutas que no correspondan a archivos estáticos (fallback SPA). En Nginx, por ejemplo:
 

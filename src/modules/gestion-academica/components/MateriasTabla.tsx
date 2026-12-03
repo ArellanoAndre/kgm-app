@@ -16,6 +16,7 @@ export const MateriasTabla: React.FC<PropiedadesMateriasTabla> = ({
         <th>Materia</th>
         <th>Clave</th>
         <th>Grado</th>
+        <th>Periodos</th>
         <th style={{ textAlign: 'right' }}>Acciones</th>
       </tr>
     </thead>
@@ -28,6 +29,7 @@ export const MateriasTabla: React.FC<PropiedadesMateriasTabla> = ({
             </td>
             <td>{materia.clave}</td>
             <td>{materia.grado}</td>
+            <td>{materia.numeroPeriodos}</td>
             <td style={{ textAlign: 'right' }}>
               <button
                 aria-label={`Ver ${materia.nombre}`}
@@ -60,7 +62,7 @@ export const MateriasTabla: React.FC<PropiedadesMateriasTabla> = ({
         ))
       ) : (
         <tr>
-          <td className="materias-tabla__vacia" colSpan={4}>
+          <td className="materias-tabla__vacia" colSpan={5}>
             No se encontraron materias con los filtros seleccionados.
           </td>
         </tr>

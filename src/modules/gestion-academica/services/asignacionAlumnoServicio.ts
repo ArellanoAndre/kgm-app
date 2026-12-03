@@ -3,8 +3,8 @@ import type {
   NuevaAsignacionAlumno,
   OpcionesAsignacion,
 } from '../types/AsignacionAlumno'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
-const API_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? 'http://localhost:3000'
 const ESCUELA_ID = Number(import.meta.env.VITE_ESCUELA_ID)
 
 type RespuestaApi = {
@@ -37,15 +37,15 @@ async function procesarRespuesta<T>(respuesta: Response): Promise<T> {
 }
 
 export async function obtenerAlumnosAsignables(): Promise<AlumnoAsignable[]> {
-  const respuesta = await fetch(
-    `${API_URL}/alumnos/asignaciones?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/alumnos/asignaciones?escuelaId=${obtenerEscuelaId()}`,
   )
   return procesarRespuesta<AlumnoAsignable[]>(respuesta)
 }
 
 export async function obtenerOpcionesAsignacion(): Promise<OpcionesAsignacion> {
-  const respuesta = await fetch(
-    `${API_URL}/alumnos/asignaciones/opciones?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/alumnos/asignaciones/opciones?escuelaId=${obtenerEscuelaId()}`,
   )
   return procesarRespuesta<OpcionesAsignacion>(respuesta)
 }
@@ -54,8 +54,8 @@ export async function guardarAsignacionAlumno(
   alumnoId: number,
   asignacion: NuevaAsignacionAlumno,
 ): Promise<AlumnoAsignable> {
-  const respuesta = await fetch(
-    `${API_URL}/alumnos/asignaciones/${alumnoId}?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/alumnos/asignaciones/${alumnoId}?escuelaId=${obtenerEscuelaId()}`,
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

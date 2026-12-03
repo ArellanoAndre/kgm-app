@@ -1,7 +1,7 @@
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:3000'
 import { useEffect, useState, type FormEvent } from 'react'
 import '../styles/alumnos.css'
 import { crearTutor, consultarTutores } from '../services/tutorService'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 import type { Tutor } from '../types/Tutor'
 
 type Props = {
@@ -77,9 +77,12 @@ export default function RegistrarAlumno({ alVolver }: Props) {
     grados: [],
     grupos: [],
   })
+  const [error, setError] = useState('')
+  const [paso, setPaso] = useState(0)
+  const [datos, setDatos] = useState<DatosAlumno>(INICIALES)
 
   useEffect(() => {
-    fetch(`${API_URL}/alumnos/asignaciones/opciones?escuelaId=1`)
+    solicitarApiConSesion('/alumnos/asignaciones/opciones?escuelaId=1')
       .then((respuesta) => {
         if (!respuesta.ok) throw new Error('No se pudieron cargar las opciones escolares.')
         return respuesta.json() as Promise<OpcionesEscolares>
@@ -87,9 +90,6 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       .then(setOpciones)
       .catch((error) => setError(error.message))
   }, [])
-  const [paso, setPaso] = useState(0)
-  const [datos, setDatos] = useState<DatosAlumno>(INICIALES)
-  const [error, setError] = useState('')
   const [finalizado, setFinalizado] = useState(false)
   const [tutores, setTutores] = useState<Tutor[]>([])
   const [tutorId, setTutorId] = useState<number | null>(null)
@@ -282,7 +282,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
     setGuardandoAlumno(true)
 
     try {
-      const respuesta = await fetch(`${API_URL}/alumnos`, {
+      const respuesta = await solicitarApiConSesion('/alumnos', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

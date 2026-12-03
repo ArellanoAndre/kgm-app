@@ -194,6 +194,13 @@ async function solicitarConSesion(
   }
 }
 
+export function solicitarApiConSesion(
+  ruta: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return solicitarConSesion(ruta, init)
+}
+
 export function obtenerSesionUsuario(): SesionUsuario | null {
   return sesionActual
 }

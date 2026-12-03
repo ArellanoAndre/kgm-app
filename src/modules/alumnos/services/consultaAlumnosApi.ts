@@ -1,6 +1,5 @@
 import type { AlumnoConsulta } from '../types/AlumnoConsulta'
-
-const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:3000'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
 type AlumnoApi = {
   id: number
@@ -39,7 +38,7 @@ type DetalleApi = {
 }
 
 async function solicitar<T>(ruta: string): Promise<T> {
-  const respuesta = await fetch(`${API}${ruta}`)
+  const respuesta = await solicitarApiConSesion(ruta)
 
   if (!respuesta.ok) {
     throw new Error(`Error HTTP ${respuesta.status}`)

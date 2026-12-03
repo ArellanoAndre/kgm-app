@@ -1,6 +1,5 @@
 import type { Alumno, AlumnoEditable, EstadoAlumno } from '../types/Alumno'
-
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:3000'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
 interface ApiDatosEscolares {
   alumnoGrupoId: number
@@ -113,7 +112,7 @@ async function procesarRespuesta(response: Response): Promise<Alumno> {
 }
 
 export async function obtenerAlumnoPorId(id: number): Promise<Alumno> {
-  const response = await fetch(`${API_URL}/alumnos/${id}`)
+  const response = await solicitarApiConSesion(`/alumnos/${id}`)
   return procesarRespuesta(response)
 }
 
@@ -121,7 +120,7 @@ export async function actualizarAlumno(
   id: number,
   cambios: AlumnoEditable,
 ): Promise<Alumno> {
-  const response = await fetch(`${API_URL}/alumnos/${id}`, {
+  const response = await solicitarApiConSesion(`/alumnos/${id}`, {
     method: 'PATCH',
     headers: {
       'Content-Type': 'application/json',
