@@ -24,6 +24,7 @@ export const RUTAS_APP = {
   },
   docentes: '/docentes',
   calificaciones: {
+    registrar: '/calificaciones/registrar',
     consultaActualizacion: '/calificaciones/consulta-actualizacion',
   },
   reportes: {
