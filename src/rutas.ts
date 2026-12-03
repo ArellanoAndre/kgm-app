@@ -28,6 +28,7 @@ export const RUTAS_APP = {
   docentes: '/docentes',
   calificaciones: {
     registrar: '/calificaciones/registrar',
+    consultaActualizacion: '/calificaciones/consulta-actualizacion',
   },
   reportes: {
     inicio: '/reportes',
@@ -49,7 +50,7 @@ export function rutaModulo(modulo: ModuloId): string {
     case 'docentes':
       return RUTAS_APP.docentes
     case 'calificaciones':
-      return RUTAS_APP.calificaciones.registrar
+      return RUTAS_APP.calificaciones.consultaActualizacion
     case 'reportes':
       return RUTAS_APP.reportes.inicio
     case 'usuarios':

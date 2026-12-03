@@ -40,11 +40,33 @@
   font-size: 24px;
 }
 
-.area-prueba__tarjeta > p:last-child {
+.area-prueba__tarjeta > p:last-of-type {
   margin: 12px 0 0;
   color: var(--color-text-secondary);
   font-size: 14px;
   line-height: 1.6;
+}
+
+.area-prueba__accion {
+  min-height: 40px;
+  margin-top: 18px;
+  padding: 9px 16px;
+  color: #fff;
+  background: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.area-prueba__accion:hover {
+  filter: brightness(0.95);
+}
+
+.area-prueba__accion:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
 }
 
 @media (max-width: 640px) {

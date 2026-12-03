@@ -23,6 +23,9 @@ export function FormularioMateria({
   const [gradoId, setGradoId] = useState(
     materia ? String(materia.gradoId) : '',
   )
+  const [numeroPeriodos, setNumeroPeriodos] = useState(
+    materia?.numeroPeriodos ?? 3,
+  )
 
   function manejarEnvio(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -33,6 +36,7 @@ export function FormularioMateria({
       nombre: nombre.trim(),
       clave: clave.trim(),
       gradoId: Number(gradoId),
+      numeroPeriodos,
     })
   }
 
@@ -53,6 +57,26 @@ export function FormularioMateria({
           type="text"
           value={nombre}
         />
+      </div>
+
+      <div className="form-group">
+        <label className="form-label" htmlFor="materia-periodos">
+          Periodos de evaluación
+        </label>
+        <input
+          className="form-input"
+          id="materia-periodos"
+          max={12}
+          min={1}
+          onChange={(evento) => setNumeroPeriodos(Number(evento.target.value))}
+          required
+          type="number"
+          value={numeroPeriodos}
+        />
+        <p className="materias-formulario__ayuda">
+          Se crearán {numeroPeriodos} periodos, cerrados inicialmente para cada
+          asignación de esta materia.
+        </p>
       </div>
 
       <div className="form-group">

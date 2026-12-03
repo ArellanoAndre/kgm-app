@@ -3,10 +3,7 @@ import type {
   OpcionesReporteCalificaciones,
   ReporteCalificaciones,
 } from '../types/ReporteCalificaciones'
-
-const API_URL =
-  (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
-  'http://localhost:3000'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
 async function procesarRespuesta<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -19,8 +16,8 @@ async function procesarRespuesta<T>(response: Response): Promise<T> {
 export async function obtenerOpcionesReporte(
   escuelaId = 1,
 ): Promise<OpcionesReporteCalificaciones> {
-  const response = await fetch(
-    `${API_URL}/reportes/calificaciones/opciones?escuelaId=${escuelaId}`,
+  const response = await solicitarApiConSesion(
+    `/reportes/calificaciones/opciones?escuelaId=${escuelaId}`,
   )
   return procesarRespuesta<OpcionesReporteCalificaciones>(response)
 }
@@ -41,8 +38,8 @@ export async function generarReporteCalificaciones(
     params.set('materiaId', String(filtros.materiaId))
   }
 
-  const response = await fetch(
-    `${API_URL}/reportes/calificaciones?${params.toString()}`,
+  const response = await solicitarApiConSesion(
+    `/reportes/calificaciones?${params.toString()}`,
   )
   return procesarRespuesta<ReporteCalificaciones>(response)
 }

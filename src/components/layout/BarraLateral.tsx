@@ -5,14 +5,17 @@ import {
   OPCIONES_ALUMNOS,
   OPCIONES_GESTION_ACADEMICA,
   OPCIONES_USUARIOS,
+  modulosPermitidosParaRol,
   type ModuloId,
   type OpcionAlumnosId,
   type OpcionGestionAcademicaId,
   type OpcionUsuariosId,
 } from './modulosBarraLateral'
+import type { RolUsuarioApi } from '../../modules/usuarios/services/usuariosServicio'
 import './BarraLateral.css'
 
 type PropiedadesBarraLateral = {
+  rolUsuario: RolUsuarioApi | null
   moduloActivo: ModuloId
   alCambiarModulo: (modulo: ModuloId) => void
   opcionAlumnosActiva: OpcionAlumnosId | null
@@ -42,6 +45,11 @@ function IconoModulo({ nombre }: { nombre: (typeof MODULOS_BARRA_LATERAL)[number
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+      </>
+    ),
+    calificaciones: (
+      <>
+        <path d="M5 20V10M12 20V4M19 20v-7" />
       </>
     ),
     grafica: (
@@ -85,6 +93,7 @@ function FlechaSubmenu({ abierta }: { abierta: boolean }) {
 }
 
 function BarraLateral({
+  rolUsuario,
   moduloActivo,
   alCambiarModulo,
   opcionAlumnosActiva,
@@ -94,6 +103,7 @@ function BarraLateral({
   opcionUsuariosActiva,
   alCambiarOpcionUsuarios,
 }: PropiedadesBarraLateral) {
+  const modulosPermitidos = modulosPermitidosParaRol(rolUsuario)
   const [alumnosAbierto, setAlumnosAbierto] = useState(
     moduloActivo === 'alumnos' || opcionAlumnosActiva !== null,
   )
@@ -129,7 +139,9 @@ function BarraLateral({
       <nav aria-label="Módulos" className="barra-lateral__navegacion">
         <p className="barra-lateral__etiqueta-seccion">Módulos</p>
         <ul className="barra-lateral__lista-modulos">
-          {MODULOS_BARRA_LATERAL.map((modulo) => {
+          {MODULOS_BARRA_LATERAL.filter((modulo) =>
+            modulosPermitidos.includes(modulo.id),
+          ).map((modulo) => {
             const esAlumnos = modulo.id === 'alumnos'
             const esGestionAcademica = modulo.id === 'gestion-academica'
             const esUsuarios = modulo.id === 'usuarios'

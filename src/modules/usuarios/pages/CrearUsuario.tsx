@@ -309,12 +309,6 @@ export default function CrearUsuario({
 
       {sesion?.rol === 'ADMINISTRADOR' && (
         <>
-          {mensaje && (
-            <p className="usuario-mensaje usuario-mensaje--error" role="alert">
-              {mensaje}
-            </p>
-          )}
-
           <section aria-labelledby="crear-usuario-rol" className="usuario-panel">
             <div className="usuario-panel__titulo">
               <div>

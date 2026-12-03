@@ -1,7 +1,7 @@
-import type { ChangeEvent, FormEvent } from 'react'
+import { useState, type ChangeEvent, type FormEvent } from 'react'
 import type { Alumno } from '../types/Alumno'
 import type { DocumentoAlumno } from '../types/documentos'
-import { urlDocumento } from '../services/documentoService'
+import { abrirDocumento } from '../services/documentoService'
 
 type FormErrors = Partial<Record<string, string>>
 
@@ -37,8 +37,19 @@ export function AlumnoForm({
   documentos,
   onAbrirExpediente,
 }: AlumnoFormProps) {
+  const [errorDocumento, setErrorDocumento] = useState('')
   const update = <K extends keyof Alumno>(key: K, value: Alumno[K]) => {
     onChange({ ...alumno, [key]: value })
+  }
+  const abrirArchivo = async (id: number) => {
+    setErrorDocumento('')
+    try {
+      await abrirDocumento(id)
+    } catch (error) {
+      setErrorDocumento(
+        error instanceof Error ? error.message : 'No fue posible abrir el documento.',
+      )
+    }
   }
 
   return (
@@ -237,13 +248,20 @@ export function AlumnoForm({
               {documentos.map((documento) => (
                 <div className="document-item" key={documento.id}>
                   <span>{documento.tipo}</span>
-                  <a className="file-pill" href={urlDocumento(documento.id)} target="_blank" rel="noreferrer">{documento.nombreArchivo}</a>
+                  <button
+                    className="file-pill"
+                    type="button"
+                    onClick={() => void abrirArchivo(documento.id)}
+                  >
+                    {documento.nombreArchivo}
+                  </button>
                 </div>
               ))}
             </div>
           ) : (
             <p className="form-caption">No hay documentos registrados para este alumno.</p>
           )}
+          {errorDocumento && <p role="alert">{errorDocumento}</p>}
         </section>
       </div>
 

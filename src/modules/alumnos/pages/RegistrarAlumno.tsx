@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom'
 import { RUTAS_APP } from '../../../rutas'
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:3000'
 import { useEffect, useState, type FormEvent } from 'react'
 import '../styles/alumnos.css'
 import { crearTutor, consultarTutores } from '../services/tutorService'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 import type { Tutor } from '../types/Tutor'
 
 type Props = {
@@ -247,7 +247,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
     setGuardandoAlumno(true)
 
     try {
-      const respuesta = await fetch(`${API_URL}/alumnos`, {
+      const respuesta = await solicitarApiConSesion('/alumnos', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
