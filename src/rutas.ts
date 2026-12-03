@@ -12,6 +12,7 @@ export const RUTAS_APP = {
     registrarTutor: (alumnoId: number) => `/alumnos/${alumnoId}/tutores/nuevo`,
     expediente: (alumnoId: number) =>
       `/alumnos/${alumnoId}/expediente-digital`,
+    kardex: (alumnoId: number) => `/alumnos/${alumnoId}/kardex`,
   },
   gestionAcademica: {
     ciclosEscolares: '/gestion-academica/ciclos-escolares',

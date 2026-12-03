@@ -332,3 +332,16 @@ export async function actualizarRolUsuario(
   return (await response.json()) as UsuarioResumen
 }
 
+export async function actualizarEstadoUsuario(
+  usuarioId: number,
+  activo: boolean,
+): Promise<UsuarioResumen> {
+  const response = await solicitarConSesion(`/usuarios/${usuarioId}/estado`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ activo }),
+  })
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as UsuarioResumen
+}
+

@@ -16,6 +16,7 @@ import type {
 } from './components/layout/modulosBarraLateral'
 import { modulosPermitidosParaRol } from './components/layout/modulosBarraLateral'
 import ExpedienteDigital from './modules/alumnos/pages/ExpedienteDigital'
+import VerKardex from './modules/kardex/pages/VerKardex'
 import RegistrarTutor from './modules/alumnos/pages/RegistrarTutor'
 import ConsultarAlumnos from './modules/alumnos/pages/ConsultarAlumnos'
 import RegistrarAlumno from './modules/alumnos/pages/RegistrarAlumno'
@@ -55,6 +56,26 @@ function inicialesUsuario(nombre: string): string {
     .map((parte) => parte[0])
     .join('')
     .toLocaleUpperCase()
+}
+
+function RutaKardex() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { alumnoId } = useParams()
+  const id = Number(alumnoId)
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return <Navigate replace to={RUTAS_APP.alumnos.consulta} />
+  }
+
+  return (
+    <VerKardex
+      alumnoId={id}
+      alVolver={() =>
+        navigate(RUTAS_APP.alumnos.consulta, { state: location.state })
+      }
+    />
+  )
 }
 
 function RutaRegistrarTutor() {
@@ -186,6 +207,10 @@ export function App() {
     navigate(rutaOpcionUsuarios(opcion))
   }
 
+  function renderHistorial() {
+    return <RutaKardex />
+  }
+
   const invalidarSesion = useCallback(() => {
     setSesion(null)
     setPerfilAbierto(true)
@@ -196,6 +221,8 @@ export function App() {
       ? RUTAS_APP.alumnos.consulta
       : sesion?.rol === 'DOCENTE'
         ? RUTAS_APP.calificaciones.consultaActualizacion
+        : sesion?.rol === 'TUTOR'
+          ? RUTAS_APP.alumnos.consulta
         : null
 
   const contenido = useRoutes([
@@ -213,6 +240,15 @@ export function App() {
           }
           alAbrirExpediente={(alumno) =>
             navigate(RUTAS_APP.alumnos.expediente(alumno.id))
+          }
+          alAbrirKardex={(alumno) =>
+            navigate(RUTAS_APP.alumnos.kardex(alumno.id), {
+              state: { alumnoHistorialParaEnfocar: alumno.id },
+            })
+          }
+          alumnoHistorialParaEnfocar={
+            (location.state as { alumnoHistorialParaEnfocar?: number } | null)
+              ?.alumnoHistorialParaEnfocar ?? null
           }
         />
       ),
@@ -232,6 +268,10 @@ export function App() {
     {
       path: '/alumnos/:alumnoId/expediente-digital',
       element: <RutaExpedienteDigital />,
+    },
+    {
+      path: '/alumnos/:alumnoId/kardex',
+      element: renderHistorial(),
     },
     {
       path: '/gestion-academica',

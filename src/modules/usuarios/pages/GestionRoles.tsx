@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   actualizarRolUsuario,
+  actualizarEstadoUsuario,
   listarUsuarios,
   obtenerCatalogoRoles,
   UsuarioApiError,
@@ -43,6 +44,50 @@ export default function GestionRoles({
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
+
+  async function cambiarEstado(usuario: UsuarioResumen) {
+    const activar = usuario.estado === 'INACTIVO'
+
+    if (!activar && sesion?.id === usuario.id) {
+      setError('No puedes desactivar tu propia cuenta.')
+      setMensaje('')
+      return
+    }
+
+    const accion = activar ? 'activar' : 'desactivar'
+    const confirmado = window.confirm(
+      `¿Confirmas ${accion} la cuenta de ${usuario.nombre}?`,
+    )
+    if (!confirmado) return
+
+    setGuardando(true)
+    setError('')
+    setMensaje('')
+    try {
+      const actualizado = await actualizarEstadoUsuario(usuario.id, activar)
+      setUsuarios((actuales) =>
+        actuales.map((item) =>
+          item.id === usuario.id ? actualizado : item,
+        ),
+      )
+      setMensaje(
+        `La cuenta de ${actualizado.nombre} fue ${
+          activar ? 'activada' : 'desactivada'
+        } correctamente.`,
+      )
+    } catch (e: unknown) {
+      if (e instanceof UsuarioApiError && e.status === 401) {
+        alSesionExpirada()
+      }
+      setError(
+        e instanceof Error
+          ? e.message
+          : `No fue posible ${accion} la cuenta.`,
+      )
+    } finally {
+      setGuardando(false)
+    }
+  }
 
   async function cargarDatos() {
     if (sesion?.rol !== 'ADMINISTRADOR') return
@@ -366,7 +411,7 @@ export default function GestionRoles({
               <th>Correo</th>
               <th>Rol actual</th>
               <th>Rol nuevo</th>
-              <th>Estado</th>
+              <th scope="col">Estado</th>
               <th>Acción</th>
             </tr>
           </thead>
@@ -413,7 +458,11 @@ export default function GestionRoles({
                     </select>
                   </td>
                   <td>
-                    <span className="gestion-roles__estado">Activo</span>
+                    <span
+                      className={`gestion-roles__estado gestion-roles__estado--${usuario.estado.toLowerCase()}`}
+                    >
+                      {usuario.estado === 'ACTIVO' ? 'Activo' : 'Inactivo'}
+                    </span>
                   </td>
                   <td>
                     <button
@@ -423,6 +472,14 @@ export default function GestionRoles({
                       type="button"
                     >
                       Guardar
+                    </button>
+                    <button
+                      className="usuario-boton usuario-boton--texto"
+                      disabled={guardando || sesion?.id === usuario.id && usuario.estado === 'ACTIVO'}
+                      onClick={() => void cambiarEstado(usuario)}
+                      type="button"
+                    >
+                      {usuario.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
                     </button>
                   </td>
                 </tr>

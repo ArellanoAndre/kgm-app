@@ -14,7 +14,7 @@ export type ModuloId = (typeof MODULOS_BARRA_LATERAL)[number]['id']
 const MODULOS_POR_ROL: Record<RolUsuarioApi, readonly ModuloId[]> = {
   ADMINISTRADOR: MODULOS_BARRA_LATERAL.map((modulo) => modulo.id),
   DOCENTE: ['calificaciones'],
-  TUTOR: [],
+  TUTOR: ['alumnos'],
 }
 
 export function modulosPermitidosParaRol(

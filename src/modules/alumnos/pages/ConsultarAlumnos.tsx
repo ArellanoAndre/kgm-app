@@ -6,6 +6,7 @@ import TablaAlumnos from '../components/TablaAlumnos'
 import { consultarAlumnos, consultarFichaAlumno } from '../services/consultaAlumnosApi'
 import type { AlumnoConsulta as Alumno } from '../types/AlumnoConsulta'
 import '../styles/alumnos.css'
+import { obtenerSesionUsuario } from '../../usuarios/services/usuariosServicio'
 
 const FILTROS_INICIALES: FiltrosAlumno = {
   busqueda: '',
@@ -18,12 +19,16 @@ interface ConsultarAlumnosProps {
   alNuevoAlumno?: () => void
   alRegistrarTutor?: (alumno: Alumno) => void
   alAbrirExpediente?: (alumno: Alumno) => void
+  alAbrirKardex?: (alumno: Alumno) => void
+  alumnoHistorialParaEnfocar?: number | null
 }
 
 export default function ConsultarAlumnos({
   alNuevoAlumno,
   alRegistrarTutor,
   alAbrirExpediente,
+  alAbrirKardex,
+  alumnoHistorialParaEnfocar,
 }: ConsultarAlumnosProps) {
   const [alumnos, setAlumnos] = useState<Alumno[]>([])
   const [filtros, setFiltros] = useState(FILTROS_INICIALES)
@@ -47,6 +52,16 @@ export default function ConsultarAlumnos({
       activo = false
     }
   }, [])
+
+  useEffect(() => {
+    if (alumnoHistorialParaEnfocar === null || alumnoHistorialParaEnfocar === undefined) {
+      return
+    }
+
+    const selector = `[data-alumno-historial-id="${alumnoHistorialParaEnfocar}"]`
+    const boton = document.querySelector<HTMLButtonElement>(selector)
+    boton?.focus()
+  }, [alumnoHistorialParaEnfocar])
 
   async function verFicha(alumno: Alumno) {
     try {
@@ -157,6 +172,9 @@ export default function ConsultarAlumnos({
           alCambiarEstado={cambiarEstado}
           alRegistrarTutor={(alumno) => alRegistrarTutor?.(alumno)}
           alAbrirExpediente={(alumno) => alAbrirExpediente?.(alumno)}
+            alAbrirKardex={(alumno) => alAbrirKardex?.(alumno)}
+          rolUsuario={obtenerSesionUsuario()?.rol}
+          alumnoHistorialParaEnfocar={alumnoHistorialParaEnfocar}
         />
       </section>
 

@@ -12,6 +12,7 @@
 .gestion-roles__badge--docente { color: #6d28d9; background: #ede9fe; }
 .gestion-roles__badge--tutor { color: #0f766e; background: #ccfbf1; }
 .gestion-roles__estado { color: #166534; background: #dcfce7; }
+.gestion-roles__estado--inactivo { color: #991b1b; background: #fee2e2; }
 .gestion-roles__vacio { padding: 28px !important; color: var(--color-text-secondary); text-align: center !important; }
 .gestion-roles__acciones { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 @media (max-width: 900px) { .gestion-roles__filtros { grid-template-columns: 1fr 1fr; } }
