@@ -25,6 +25,7 @@ import { GestionCiclosEscolares } from './modules/gestion-academica/pages/Gestio
 import { GestionGradosGrupos } from './modules/gestion-academica/pages/GestionGradosGrupos'
 import { GestionMaterias } from './modules/gestion-academica/pages/GestionMaterias'
 import { GestionAsignacionesAcademicas } from './modules/gestion-academica/pages/GestionAsignacionesAcademicas'
+import RegistrarCalificaciones from './modules/calificaciones/pages/RegistrarCalificaciones'
 import ReportesInicio from './modules/reportes/pages/ReportesInicio'
 import ReporteCalificaciones from './modules/reportes/pages/ReporteCalificaciones'
 import ControlAcceso from './modules/usuarios/pages/ControlAcceso'
@@ -265,6 +266,14 @@ export function App() {
           busquedaGlobal={busqueda}
         />
       ),
+    },
+    {
+      path: '/calificaciones',
+      element: <Navigate replace to={RUTAS_APP.calificaciones.registrar} />,
+    },
+    {
+      path: RUTAS_APP.calificaciones.registrar,
+      element: <RegistrarCalificaciones />,
     },
     {
       path: RUTAS_APP.reportes.inicio,
