@@ -1,3 +1,4 @@
+import NavegacionCalificaciones from './modules/calificaciones/components/NavegacionCalificaciones'
 import { useCallback, useEffect, useState } from 'react'
 import {
   Link,
@@ -313,9 +314,7 @@ export function App() {
       path: RUTAS_APP.calificaciones.registrar,
       element: (
         <>
-          <Link to={RUTAS_APP.calificaciones.consultaActualizacion}>
-            Consultar calificaciones
-          </Link>
+          <NavegacionCalificaciones />
           <RegistrarCalificaciones />
         </>
       ),
@@ -324,9 +323,7 @@ export function App() {
       path: RUTAS_APP.calificaciones.consultaActualizacion,
       element: (
         <>
-          <Link to={RUTAS_APP.calificaciones.registrar}>
-            Registrar calificaciones
-          </Link>
+          <NavegacionCalificaciones />
           <ConsultarActualizarCalificaciones />
         </>
       ),
