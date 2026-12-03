@@ -2,6 +2,7 @@ export const MODULOS_BARRA_LATERAL = [
   { id: 'alumnos', nombre: 'Alumnos', icono: 'usuarios' },
   { id: 'gestion-academica', nombre: 'Gestión académica', icono: 'calendario' },
   { id: 'docentes', nombre: 'Docentes', icono: 'usuario' },
+  { id: 'calificaciones', nombre: 'Calificaciones', icono: 'calificaciones' },
   { id: 'reportes', nombre: 'Reportes', icono: 'grafica' },
   { id: 'usuarios', nombre: 'Usuarios', icono: 'usuarios' },
 ] as const

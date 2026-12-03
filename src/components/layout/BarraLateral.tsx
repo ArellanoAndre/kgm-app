@@ -44,6 +44,11 @@ function IconoModulo({ nombre }: { nombre: (typeof MODULOS_BARRA_LATERAL)[number
         <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
       </>
     ),
+    calificaciones: (
+      <>
+        <path d="M5 20V10M12 20V4M19 20v-7" />
+      </>
+    ),
     grafica: (
       <>
         <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />

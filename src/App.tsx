@@ -20,6 +20,7 @@ import RegistrarTutor from './modules/alumnos/pages/RegistrarTutor'
 import ConsultarAlumnos from './modules/alumnos/pages/ConsultarAlumnos'
 import RegistrarAlumno from './modules/alumnos/pages/RegistrarAlumno'
 import ConsultarDocentes from './modules/docentes/pages/ConsultarDocentes'
+import ConsultarActualizarCalificaciones from './modules/calificaciones/pages/ConsultarActualizarCalificaciones'
 import AsignarAlumnoGrupo from './modules/gestion-academica/pages/AsignarAlumnoGrupo'
 import { GestionCiclosEscolares } from './modules/gestion-academica/pages/GestionCiclosEscolares'
 import { GestionGradosGrupos } from './modules/gestion-academica/pages/GestionGradosGrupos'
@@ -265,6 +266,10 @@ export function App() {
           busquedaGlobal={busqueda}
         />
       ),
+    },
+    {
+      path: RUTAS_APP.calificaciones.consultaActualizacion,
+      element: <ConsultarActualizarCalificaciones />,
     },
     {
       path: RUTAS_APP.reportes.inicio,

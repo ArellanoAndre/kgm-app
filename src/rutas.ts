@@ -26,6 +26,9 @@ export const RUTAS_APP = {
       '/gestion-academica/asignaciones-academicas',
   },
   docentes: '/docentes',
+  calificaciones: {
+    consultaActualizacion: '/calificaciones/consulta-actualizacion',
+  },
   reportes: {
     inicio: '/reportes',
     calificaciones: '/reportes/calificaciones',
@@ -45,6 +48,8 @@ export function rutaModulo(modulo: ModuloId): string {
       return RUTAS_APP.gestionAcademica.gradosGrupos
     case 'docentes':
       return RUTAS_APP.docentes
+    case 'calificaciones':
+      return RUTAS_APP.calificaciones.consultaActualizacion
     case 'reportes':
       return RUTAS_APP.reportes.inicio
     case 'usuarios':
@@ -148,6 +153,15 @@ export function estadoRuta(pathname: string): {
   if (path.startsWith('/docentes')) {
     return {
       modulo: 'docentes',
+      opcionAlumnos: null,
+      opcionGestionAcademica: null,
+      opcionUsuarios: null,
+    }
+  }
+
+  if (path.startsWith('/calificaciones')) {
+    return {
+      modulo: 'calificaciones',
       opcionAlumnos: null,
       opcionGestionAcademica: null,
       opcionUsuarios: null,
