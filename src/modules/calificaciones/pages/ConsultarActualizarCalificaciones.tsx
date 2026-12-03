@@ -472,14 +472,6 @@ export default function ConsultarActualizarCalificaciones() {
             asignaciones académicas.
           </p>
         </div>
-        <button
-          className="calificaciones-boton calificaciones-boton--primario"
-          disabled={botonGuardarDeshabilitado}
-          onClick={guardarCambios}
-          type="button"
-        >
-          {guardando ? 'Guardando...' : 'Guardar cambios'}
-        </button>
       </header>
 
       {error && (

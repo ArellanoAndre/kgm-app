@@ -15,6 +15,7 @@ import type {
   OpcionGestionAcademicaId,
   OpcionUsuariosId,
 } from './components/layout/modulosBarraLateral'
+import { modulosPermitidosParaRol } from './components/layout/modulosBarraLateral'
 import ExpedienteDigital from './modules/alumnos/pages/ExpedienteDigital'
 import RegistrarTutor from './modules/alumnos/pages/RegistrarTutor'
 import ConsultarAlumnos from './modules/alumnos/pages/ConsultarAlumnos'
@@ -105,6 +106,33 @@ function PaginaNoEncontrada() {
   )
 }
 
+function PaginaAcceso({
+  titulo,
+  mensaje,
+  textoAccion,
+  alAccionar,
+}: {
+  titulo: string
+  mensaje: string
+  textoAccion?: string
+  alAccionar?: () => void
+}) {
+  return (
+    <section className="area-prueba" aria-labelledby="pagina-acceso-titulo">
+      <div className="area-prueba__tarjeta">
+        <p className="area-prueba__etiqueta">Acceso al sistema</p>
+        <h1 id="pagina-acceso-titulo">{titulo}</h1>
+        <p>{mensaje}</p>
+        {textoAccion && alAccionar && (
+          <button type="button" onClick={alAccionar}>
+            {textoAccion}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
 export function App() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -163,14 +191,19 @@ export function App() {
   const invalidarSesion = useCallback(() => {
     setSesion(null)
     setPerfilAbierto(true)
-  }, [])
+  }, [setPerfilAbierto])
+  const modulosPermitidos = modulosPermitidosParaRol(sesion?.rol ?? null)
+  const rutaInicio =
+    sesion?.rol === 'ADMINISTRADOR'
+      ? RUTAS_APP.gestionAcademica.gradosGrupos
+      : sesion?.rol === 'DOCENTE'
+        ? RUTAS_APP.calificaciones.consultaActualizacion
+        : null
 
   const contenido = useRoutes([
     {
       path: RUTAS_APP.inicio,
-      element: (
-        <Navigate replace to={RUTAS_APP.gestionAcademica.gradosGrupos} />
-      ),
+      element: rutaInicio ? <Navigate replace to={rutaInicio} /> : null,
     },
     {
       path: '/alumnos',
@@ -322,6 +355,42 @@ export function App() {
       element: <PaginaNoEncontrada />,
     },
   ])
+  const contenidoProtegido =
+    restaurandoSesion ? (
+      <p role="status">Comprobando tu sesión...</p>
+    ) : location.pathname === RUTAS_APP.inicio ? (
+      sesion && rutaInicio ? (
+        contenido
+      ) : sesion ? (
+        <PaginaAcceso
+          titulo="No hay módulos disponibles"
+          mensaje="Tu rol todavía no tiene módulos habilitados. Consulta con un administrador."
+          textoAccion="Abrir perfil"
+          alAccionar={() => setPerfilAbierto(true)}
+        />
+      ) : (
+        <PaginaAcceso
+          titulo="Inicia sesión para continuar"
+          mensaje="Inicia sesión para ver los módulos disponibles para tu cuenta."
+          textoAccion="Iniciar sesión"
+          alAccionar={() => setPerfilAbierto(true)}
+        />
+      )
+    ) : !sesion ? (
+      <PaginaAcceso
+        titulo="Inicia sesión para continuar"
+        mensaje="Esta sección requiere una cuenta. Inicia sesión para consultar los módulos disponibles."
+        textoAccion="Iniciar sesión"
+        alAccionar={() => setPerfilAbierto(true)}
+      />
+    ) : !modulosPermitidos.includes(rutaActual.modulo) ? (
+      <PaginaAcceso
+        titulo="No tienes permiso para ver esta sección"
+        mensaje="La sección solicitada no está habilitada para tu rol."
+      />
+    ) : (
+      contenido
+    )
 
   return (
     <>
@@ -340,9 +409,10 @@ export function App() {
         opcionAlumnosActiva={rutaActual.opcionAlumnos}
         opcionGestionAcademicaActiva={rutaActual.opcionGestionAcademica}
         opcionUsuariosActiva={rutaActual.opcionUsuarios}
+        rolUsuario={sesion?.rol ?? null}
         valorBusqueda={busqueda}
       >
-        {contenido}
+        {contenidoProtegido}
       </DashboardLayout>
       <DialogoPerfil
         abierto={perfilAbierto}
