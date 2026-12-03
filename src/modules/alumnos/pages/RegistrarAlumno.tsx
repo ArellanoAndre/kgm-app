@@ -42,6 +42,19 @@ const INICIALES: DatosAlumno = {
   tutorTelefono: '',
 }
 
+const PARENTESCOS = [
+  'Madre',
+  'Padre',
+  'Abuela',
+  'Abuelo',
+  'Hermano/a',
+  'Tia',
+  'Tio',
+  'Familiar',
+  'Tutor legal',
+  'Otro',
+]
+
 const PASOS = [
   'Datos personales',
   'Padres / Tutores',
@@ -99,7 +112,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       ...actuales,
       tutorNombre: [tutor.nombre, tutor.apellidoPaterno, tutor.apellidoMaterno]
         .filter(Boolean).join(' '),
-      tutorParentesco: tutor.parentesco,
+      tutorParentesco: '',
       tutorTelefono: tutor.telefono,
     }))
     setCreandoTutor(false)
@@ -129,6 +142,10 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       })
       setTutores((actuales) => [...actuales, tutor])
       seleccionarTutor(tutor)
+      setDatos((actuales) => ({
+        ...actuales,
+        tutorParentesco: nuevoTutor.parentesco,
+      }))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo registrar el tutor.')
     } finally {
@@ -186,6 +203,10 @@ export default function RegistrarAlumno({ alVolver }: Props) {
     if (numeroPaso === 1 && (tutorId === null || creandoTutor)) {
       return 'Selecciona o registra un tutor antes de continuar.'
     }
+    if (numeroPaso === 1 && !PARENTESCOS.includes(datos.tutorParentesco)) {
+      return 'Selecciona el parentesco del tutor con el alumno.'
+    }
+
     return null
   }
 
@@ -234,6 +255,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
         body: JSON.stringify({
           escuelaId: 1,
           tutorId,
+          tutorParentesco: datos.tutorParentesco,
           curp: datos.curp.trim().toUpperCase(),
           nombre: datos.nombre.trim(),
           apellidoPaterno: datos.apellidoPaterno.trim(),
@@ -332,6 +354,11 @@ export default function RegistrarAlumno({ alVolver }: Props) {
               <div className="registro-confirmacion-dato">
                 <span>TUTOR</span>
                 <strong>{datos.tutorNombre}</strong>
+              </div>
+
+              <div className="registro-confirmacion-dato">
+                <span>PARENTESCO</span>
+                <strong>{datos.tutorParentesco}</strong>
               </div>
 
             </div>
@@ -505,7 +532,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                       <span className="kgm-tutor-avatar" aria-hidden="true">{t.nombre.charAt(0)}{t.apellidoPaterno.charAt(0)}</span>
                       <span className="kgm-tutor-info">
                         <strong>{t.nombre} {t.apellidoPaterno} {t.apellidoMaterno ?? ''}</strong>
-                        <small>{t.parentesco} · {t.telefono}</small>
+                        <small>Tutor registrado · {t.telefono}</small>
                       </span>
                       <span className="kgm-tutor-indicador" aria-hidden="true">{tutorId === t.id ? '✓' : ''}</span>
                     </label>
@@ -513,9 +540,27 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                 </div>
 
                 {tutorId !== null && (
-                  <p>
-                    <strong>Tutor seleccionado:</strong> {datos.tutorNombre}
-                  </p>
+                  <div style={{ marginTop: 16 }}>
+                    <p>
+                      <strong>Tutor seleccionado:</strong> {datos.tutorNombre}
+                    </p>
+
+                    <label className="registro-campo">
+                      <span>Parentesco con el alumno *</span>
+                      <select
+                        required
+                        value={datos.tutorParentesco}
+                        onChange={(e) => actualizar('tutorParentesco', e.target.value)}
+                      >
+                        <option value="">Seleccionar parentesco</option>
+                        {PARENTESCOS.map((parentesco) => (
+                          <option key={parentesco} value={parentesco}>
+                            {parentesco}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                 )}
               </>
             ) : (
@@ -549,10 +594,11 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                     }))}
                   >
                     <option value="">Seleccionar</option>
-                    <option>Madre</option>
-                    <option>Padre</option>
-                    <option>Tutor legal</option>
-                    <option>Otro</option>
+                    {PARENTESCOS.map((parentesco) => (
+                      <option key={parentesco} value={parentesco}>
+                        {parentesco}
+                      </option>
+                    ))}
                   </select>
                 </label>
 
@@ -612,7 +658,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
             <div className="kgm-modal-icono" aria-hidden="true">✓</div>
             <h3 id="kgm-modal-titulo">¿Confirmar registro del alumno?</h3>
             <p>Se registrará a <strong>{datos.nombre} {datos.apellidoPaterno} {datos.apellidoMaterno}</strong> en el sistema KGM.</p>
-            <p className="kgm-modal-detalle">Tutor: {datos.tutorNombre}</p>
+            <p className="kgm-modal-detalle">Tutor: {datos.tutorNombre} ({datos.tutorParentesco})</p>
             <div className="kgm-modal-acciones">
               <button type="button" className="registro-secundario" disabled={guardandoAlumno} onClick={() => setModalConfirmacion(false)}>Cancelar</button>
               <button type="button" className="boton-primario-alumnos" disabled={guardandoAlumno}
