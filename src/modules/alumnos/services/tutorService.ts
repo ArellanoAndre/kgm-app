@@ -11,6 +11,20 @@ export class TutorApiError extends Error {
     this.name = 'TutorApiError'
     this.status = status
   }
+
+export async function asociarTutorExistente(
+  tutorId: number,
+  alumnoId: number,
+  parentesco: string,
+): Promise<Tutor> {
+  const params = new URLSearchParams({ escuelaId: String(ESCUELA_ID) })
+  const response = await solicitarApiConSesion(`/tutores/${tutorId}/alumnos?${params}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alumnoId, parentesco, esPrincipal: true }),
+  })
+  return respuesta<Tutor>(response)
+}
 }
 
 async function respuesta<T>(response: Response): Promise<T> {
