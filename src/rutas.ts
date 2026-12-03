@@ -1,6 +1,5 @@
 import type {
   ModuloId,
-  OpcionAlumnosId,
   OpcionGestionAcademicaId,
   OpcionUsuariosId,
 } from './components/layout/modulosBarraLateral'
@@ -10,9 +9,6 @@ export const RUTAS_APP = {
   alumnos: {
     consulta: '/alumnos',
     registrar: '/alumnos/registrar',
-    editar: '/alumnos/editar',
-    seleccionarTutor: '/alumnos/registrar-tutor',
-    seleccionarExpediente: '/alumnos/expediente-digital',
     registrarTutor: (alumnoId: number) => `/alumnos/${alumnoId}/tutores/nuevo`,
     expediente: (alumnoId: number) =>
       `/alumnos/${alumnoId}/expediente-digital`,
@@ -57,21 +53,6 @@ export function rutaModulo(modulo: ModuloId): string {
   }
 }
 
-export function rutaOpcionAlumnos(opcion: OpcionAlumnosId): string {
-  switch (opcion) {
-    case 'consultar-alumnos':
-      return RUTAS_APP.alumnos.consulta
-    case 'registrar-alumno':
-      return RUTAS_APP.alumnos.registrar
-    case 'editar-alumno':
-      return RUTAS_APP.alumnos.editar
-    case 'registrar-tutor':
-      return RUTAS_APP.alumnos.seleccionarTutor
-    case 'expediente-digital':
-      return RUTAS_APP.alumnos.seleccionarExpediente
-  }
-}
-
 export function rutaOpcionGestionAcademica(
   opcion: OpcionGestionAcademicaId,
 ): string {
@@ -102,29 +83,14 @@ export function rutaOpcionUsuarios(opcion: OpcionUsuariosId): string {
 
 export function estadoRuta(pathname: string): {
   modulo: ModuloId
-  opcionAlumnos: OpcionAlumnosId | null
   opcionGestionAcademica: OpcionGestionAcademicaId | null
   opcionUsuarios: OpcionUsuariosId | null
 } {
   const path = pathname.replace(/\/+$/, '') || '/'
 
   if (path.startsWith('/alumnos')) {
-    const opcionAlumnos: OpcionAlumnosId =
-      path === RUTAS_APP.alumnos.registrar
-        ? 'registrar-alumno'
-        : path === RUTAS_APP.alumnos.editar
-          ? 'editar-alumno'
-          : path === RUTAS_APP.alumnos.seleccionarTutor ||
-              /^\/alumnos\/\d+\/tutores\/nuevo$/.test(path)
-            ? 'registrar-tutor'
-            : path === RUTAS_APP.alumnos.seleccionarExpediente ||
-                /^\/alumnos\/\d+\/expediente-digital$/.test(path)
-              ? 'expediente-digital'
-              : 'consultar-alumnos'
-
     return {
       modulo: 'alumnos',
-      opcionAlumnos,
       opcionGestionAcademica: null,
       opcionUsuarios: null,
     }
@@ -144,7 +110,6 @@ export function estadoRuta(pathname: string): {
 
     return {
       modulo: 'gestion-academica',
-      opcionAlumnos: null,
       opcionGestionAcademica,
       opcionUsuarios: null,
     }
@@ -153,7 +118,6 @@ export function estadoRuta(pathname: string): {
   if (path.startsWith('/docentes')) {
     return {
       modulo: 'docentes',
-      opcionAlumnos: null,
       opcionGestionAcademica: null,
       opcionUsuarios: null,
     }
@@ -162,7 +126,6 @@ export function estadoRuta(pathname: string): {
   if (path.startsWith('/calificaciones')) {
     return {
       modulo: 'calificaciones',
-      opcionAlumnos: null,
       opcionGestionAcademica: null,
       opcionUsuarios: null,
     }
@@ -171,7 +134,6 @@ export function estadoRuta(pathname: string): {
   if (path.startsWith('/reportes')) {
     return {
       modulo: 'reportes',
-      opcionAlumnos: null,
       opcionGestionAcademica: null,
       opcionUsuarios: null,
     }
@@ -187,7 +149,6 @@ export function estadoRuta(pathname: string): {
 
     return {
       modulo: 'usuarios',
-      opcionAlumnos: null,
       opcionGestionAcademica: null,
       opcionUsuarios,
     }
@@ -195,7 +156,6 @@ export function estadoRuta(pathname: string): {
 
   return {
     modulo: 'gestion-academica',
-    opcionAlumnos: null,
     opcionGestionAcademica: null,
     opcionUsuarios: null,
   }
