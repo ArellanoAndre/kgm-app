@@ -1,7 +1,6 @@
 
 import { useState } from 'react'
 import type { AlumnoConsulta as Alumno } from '../types/AlumnoConsulta'
-import type { RolUsuarioApi } from '../../usuarios/services/usuariosServicio'
 
 type Propiedades = {
   alumnos: Alumno[]
@@ -10,9 +9,6 @@ type Propiedades = {
   alCambiarEstado: (alumno: Alumno) => void
   alRegistrarTutor: (alumno: Alumno) => void
   alAbrirExpediente: (alumno: Alumno) => void
-  alAbrirKardex: (alumno: Alumno) => void
-  rolUsuario?: RolUsuarioApi | null
-  alumnoHistorialParaEnfocar?: number | null
 }
 
 export default function TablaAlumnos({
@@ -22,9 +18,6 @@ export default function TablaAlumnos({
   alCambiarEstado,
   alRegistrarTutor,
   alAbrirExpediente,
-  alAbrirKardex,
-  rolUsuario,
-  alumnoHistorialParaEnfocar,
 }: Propiedades) {
   const [opcionesAbiertasId, setOpcionesAbiertasId] =
     useState<Alumno['id'] | null>(null)
@@ -36,11 +29,6 @@ export default function TablaAlumnos({
       </p>
     )
   }
-
-  const puedeConsultarHistorial =
-    rolUsuario === 'ADMINISTRADOR' ||
-    rolUsuario === 'DOCENTE' ||
-    rolUsuario === 'TUTOR'
 
   return (
     <div className="tabla-alumnos__contenedor">
@@ -177,18 +165,6 @@ export default function TablaAlumnos({
                       >
                         Expediente digital
                       </button>
-
-                      {puedeConsultarHistorial && (
-                        <button
-                          className="tabla-alumnos__opcion-kardex"
-                          type="button"
-                          data-alumno-historial-id={alumno.id}
-                          autoFocus={alumno.id === alumnoHistorialParaEnfocar}
-                          onClick={() => alAbrirKardex(alumno)}
-                        >
-                          Ver historial académico
-                        </button>
-                      )}
 
                       {alumno.estado === 'Egresado' && (
                         <span className="tabla-alumnos__sin-opciones">
