@@ -1,5 +1,3 @@
-import { useNavigate } from 'react-router-dom'
-import { RUTAS_APP } from '../../../rutas'
 import { useEffect, useState, type FormEvent } from 'react'
 import '../styles/alumnos.css'
 import { crearTutor, consultarTutores } from '../services/tutorService'
@@ -11,6 +9,7 @@ type Props = {
 }
 
 type DatosAlumno = {
+  matricula: string
   nombre: string
   apellidoPaterno: string
   apellidoMaterno: string
@@ -21,12 +20,17 @@ type DatosAlumno = {
   telefono: string
   correo: string
   direccion: string
+  grado: string
+  grupo: string
+  turno: string
   tutorNombre: string
   tutorParentesco: string
   tutorTelefono: string
+  documentos: string[]
 }
 
 const INICIALES: DatosAlumno = {
+  matricula: '',
   nombre: '',
   apellidoPaterno: '',
   apellidoMaterno: '',
@@ -37,27 +41,25 @@ const INICIALES: DatosAlumno = {
   telefono: '',
   correo: '',
   direccion: '',
+  grado: '',
+  grupo: '',
+  turno: '',
   tutorNombre: '',
   tutorParentesco: '',
   tutorTelefono: '',
+  documentos: [],
 }
 
-const PARENTESCOS = [
-  'Madre',
-  'Padre',
-  'Abuela',
-  'Abuelo',
-  'Hermano/a',
-  'Tia',
-  'Tio',
-  'Familiar',
-  'Tutor legal',
-  'Otro',
-]
-
+type OpcionesEscolares = {
+  ciclos: { id: number; nombre: string }[]
+  grados: { id: number; nombre: string }[]
+  grupos: { id: number; gradoId: number; nombre: string }[]
+}
 const PASOS = [
   'Datos personales',
+  'Datos escolares',
   'Padres / Tutores',
+  'Documentos',
   'Confirmación',
 ]
 
@@ -70,11 +72,24 @@ function fechaLimiteEdad(edad: number): string {
   return `${anio}-${mes}-${dia}`
 }
 export default function RegistrarAlumno({ alVolver }: Props) {
-  const navigate = useNavigate()
-  const [alumnoRegistrado, setAlumnoRegistrado] = useState<{ id: number; matricula: string } | null>(null)
+  const [opciones, setOpciones] = useState<OpcionesEscolares>({
+    ciclos: [],
+    grados: [],
+    grupos: [],
+  })
+  const [error, setError] = useState('')
   const [paso, setPaso] = useState(0)
   const [datos, setDatos] = useState<DatosAlumno>(INICIALES)
-  const [error, setError] = useState('')
+
+  useEffect(() => {
+    solicitarApiConSesion('/alumnos/asignaciones/opciones?escuelaId=1')
+      .then((respuesta) => {
+        if (!respuesta.ok) throw new Error('No se pudieron cargar las opciones escolares.')
+        return respuesta.json() as Promise<OpcionesEscolares>
+      })
+      .then(setOpciones)
+      .catch((error) => setError(error.message))
+  }, [])
   const [finalizado, setFinalizado] = useState(false)
   const [tutores, setTutores] = useState<Tutor[]>([])
   const [tutorId, setTutorId] = useState<number | null>(null)
@@ -112,7 +127,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       ...actuales,
       tutorNombre: [tutor.nombre, tutor.apellidoPaterno, tutor.apellidoMaterno]
         .filter(Boolean).join(' '),
-      tutorParentesco: '',
+      tutorParentesco: tutor.parentesco,
       tutorTelefono: tutor.telefono,
     }))
     setCreandoTutor(false)
@@ -142,10 +157,6 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       })
       setTutores((actuales) => [...actuales, tutor])
       seleccionarTutor(tutor)
-      setDatos((actuales) => ({
-        ...actuales,
-        tutorParentesco: nuevoTutor.parentesco,
-      }))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se pudo registrar el tutor.')
     } finally {
@@ -160,10 +171,10 @@ export default function RegistrarAlumno({ alVolver }: Props) {
 
   function validarPasoRegistro(numeroPaso: number): string | null {
     if (numeroPaso === 0) {
-      if (!datos.nombre.trim() ||
+      if (!datos.matricula.trim() || !datos.nombre.trim() ||
           !datos.apellidoPaterno.trim() || !datos.curp.trim() ||
           !datos.fechaNacimiento) {
-        return 'Completa nombre, apellido paterno, CURP y fecha de nacimiento.'
+        return 'Completa matricula, nombre, apellido paterno, CURP y fecha de nacimiento.'
       }
 
       if (!/^[A-Z0-9]{18}$/.test(datos.curp.trim().toUpperCase())) {
@@ -200,13 +211,21 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       }
     }
 
-    if (numeroPaso === 1 && (tutorId === null || creandoTutor)) {
-      return 'Selecciona o registra un tutor antes de continuar.'
-    }
-    if (numeroPaso === 1 && !PARENTESCOS.includes(datos.tutorParentesco)) {
-      return 'Selecciona el parentesco del tutor con el alumno.'
+    if (numeroPaso === 1) {
+      if (!datos.grado || !datos.grupo || !datos.turno) {
+        return 'Selecciona grado, grupo y turno.'
+      }
+      const grado = opciones.grados.find((item) => item.nombre === datos.grado)
+      const grupoValido = opciones.grupos.some((item) =>
+        item.gradoId === grado?.id && item.nombre === datos.grupo)
+      if (!grado || !grupoValido || !['Matutino', 'Vespertino'].includes(datos.turno)) {
+        return 'Selecciona un grado, grupo y turno validos.'
+      }
     }
 
+    if (numeroPaso === 2 && (tutorId === null || creandoTutor)) {
+      return 'Selecciona o registra un tutor antes de continuar.'
+    }
     return null
   }
 
@@ -229,7 +248,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       return
     }
 
-    for (const numeroPaso of [0, 1]) {
+    for (const numeroPaso of [0, 1, 2]) {
       const mensaje = validarPasoRegistro(numeroPaso)
       if (mensaje) {
         setError(mensaje)
@@ -243,6 +262,22 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       return
     }
 
+    const gradoSeleccionado = opciones.grados.find(
+      (grado) => grado.nombre === datos.grado,
+    )
+
+    const grupoSeleccionado = opciones.grupos.find(
+      (grupo) =>
+        grupo.gradoId === gradoSeleccionado?.id &&
+        grupo.nombre === datos.grupo,
+    )
+
+    const cicloSeleccionado = opciones.ciclos[0]
+
+    if (!grupoSeleccionado || !cicloSeleccionado) {
+      setError('Selecciona un grado y grupo disponibles.')
+      return
+    }
     setError('')
     setGuardandoAlumno(true)
 
@@ -255,7 +290,9 @@ export default function RegistrarAlumno({ alVolver }: Props) {
         body: JSON.stringify({
           escuelaId: 1,
           tutorId,
-          tutorParentesco: datos.tutorParentesco,
+          grupoId: grupoSeleccionado.id,
+          cicloId: cicloSeleccionado.id,
+          matricula: datos.matricula.trim(),
           curp: datos.curp.trim().toUpperCase(),
           nombre: datos.nombre.trim(),
           apellidoPaterno: datos.apellidoPaterno.trim(),
@@ -278,8 +315,6 @@ export default function RegistrarAlumno({ alVolver }: Props) {
       }
 
       setModalConfirmacion(false)
-      const registrado = await respuesta.json() as { id: number; matricula: string }
-      setAlumnoRegistrado(registrado)
       setFinalizado(true)
     } catch (error) {
       setError(
@@ -334,22 +369,29 @@ export default function RegistrarAlumno({ alVolver }: Props) {
               </div>
 
               <div className="registro-confirmacion-dato">
-                <span>MATRÍCULA</span>
-                <strong>{alumnoRegistrado?.matricula}</strong>
-              </div>
-
-              <div className="registro-confirmacion-dato">
                 <span>CURP</span>
                 <strong>{datos.curp.toUpperCase()}</strong>
               </div>
 
+              <div className="registro-confirmacion-dato">
+                <span>GRADO</span>
+                <strong>{datos.grado}</strong>
+              </div>
 
+              <div className="registro-confirmacion-dato">
+                <span>GRUPO</span>
+                <strong>{datos.grupo}</strong>
+              </div>
 
               <div className="registro-confirmacion-dato">
                 <span>ESTADO</span>
-                <strong className="registro-confirmacion-estado">Sin asignación</strong>
+                <strong className="registro-confirmacion-estado">Activo</strong>
               </div>
 
+              <div className="registro-confirmacion-dato">
+                <span>TURNO</span>
+                <strong>{datos.turno}</strong>
+              </div>
 
               <div className="registro-confirmacion-dato">
                 <span>TUTOR</span>
@@ -357,20 +399,22 @@ export default function RegistrarAlumno({ alVolver }: Props) {
               </div>
 
               <div className="registro-confirmacion-dato">
-                <span>PARENTESCO</span>
-                <strong>{datos.tutorParentesco}</strong>
+                <span>DOCUMENTOS SELECCIONADOS</span>
+                <strong>
+                  {datos.documentos.length > 0
+                    ? datos.documentos.join(', ')
+                    : 'Ninguno'}
+                </strong>
               </div>
-
             </div>
 
             <div className="registro-confirmacion-botones">
               <button
                 type="button"
                 className="boton-primario-alumnos"
-                disabled={!alumnoRegistrado}
-                onClick={() => alumnoRegistrado && navigate(RUTAS_APP.alumnos.expediente(alumnoRegistrado.id))}
+                onClick={alVolver}
               >
-                Subir documentación
+                Ver ficha del alumno
               </button>
 
               <button
@@ -384,7 +428,6 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                   setDatos(INICIALES)
                   setPaso(0)
                   setError('')
-                  setAlumnoRegistrado(null)
                   setFinalizado(false)
                 }}
               >
@@ -436,6 +479,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
 
         {paso === 0 && (
           <div className="registro-grid">
+            {campo('Matrícula', 'matricula', 'text', true)}
             {campo('Nombre(s)', 'nombre', 'text', true)}
             {campo('Apellido paterno', 'apellidoPaterno', 'text', true)}
             {campo('Apellido materno', 'apellidoMaterno')}
@@ -481,6 +525,44 @@ export default function RegistrarAlumno({ alVolver }: Props) {
         )}
 
         {paso === 1 && (
+          <div className="registro-grid">
+            <label className="registro-campo">
+              <span>Grado *</span>
+              <select value={datos.grado}
+                onChange={(e) => { actualizar('grado', e.target.value); setDatos((actuales) => ({ ...actuales, grupo: '' })) }}>
+                <option value="">Seleccionar grado</option>
+                {opciones.grados.map((grado) =>
+                  <option key={grado.id} value={grado.nombre}>{grado.nombre}</option>)}
+              </select>
+            </label>
+            <label className="registro-campo">
+              <span>Grupo *</span>
+              <select value={datos.grupo}
+                onChange={(e) => actualizar('grupo', e.target.value)}>
+                <option value="">Seleccionar grupo</option>
+                {opciones.grupos
+                  .filter((grupo) =>
+                    grupo.gradoId === opciones.grados.find(
+                      (grado) => grado.nombre === datos.grado,
+                    )?.id,
+                  )
+                  .map((grupo) =>
+                  <option key={grupo.id} value={grupo.nombre}>{grupo.nombre}</option>)}
+              </select>
+            </label>
+            <label className="registro-campo">
+              <span>Turno *</span>
+              <select value={datos.turno}
+                onChange={(e) => actualizar('turno', e.target.value)}>
+                <option value="">Seleccionar turno</option>
+                <option>Matutino</option>
+                <option>Vespertino</option>
+              </select>
+            </label>
+          </div>
+        )}
+
+        {paso === 2 && (
           <div>
             <p>Elige cómo deseas asignar un tutor al alumno.</p>
 
@@ -532,7 +614,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                       <span className="kgm-tutor-avatar" aria-hidden="true">{t.nombre.charAt(0)}{t.apellidoPaterno.charAt(0)}</span>
                       <span className="kgm-tutor-info">
                         <strong>{t.nombre} {t.apellidoPaterno} {t.apellidoMaterno ?? ''}</strong>
-                        <small>Tutor registrado · {t.telefono}</small>
+                        <small>{t.parentesco} · {t.telefono}</small>
                       </span>
                       <span className="kgm-tutor-indicador" aria-hidden="true">{tutorId === t.id ? '✓' : ''}</span>
                     </label>
@@ -540,27 +622,9 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                 </div>
 
                 {tutorId !== null && (
-                  <div style={{ marginTop: 16 }}>
-                    <p>
-                      <strong>Tutor seleccionado:</strong> {datos.tutorNombre}
-                    </p>
-
-                    <label className="registro-campo">
-                      <span>Parentesco con el alumno *</span>
-                      <select
-                        required
-                        value={datos.tutorParentesco}
-                        onChange={(e) => actualizar('tutorParentesco', e.target.value)}
-                      >
-                        <option value="">Seleccionar parentesco</option>
-                        {PARENTESCOS.map((parentesco) => (
-                          <option key={parentesco} value={parentesco}>
-                            {parentesco}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
+                  <p>
+                    <strong>Tutor seleccionado:</strong> {datos.tutorNombre}
+                  </p>
                 )}
               </>
             ) : (
@@ -594,11 +658,10 @@ export default function RegistrarAlumno({ alVolver }: Props) {
                     }))}
                   >
                     <option value="">Seleccionar</option>
-                    {PARENTESCOS.map((parentesco) => (
-                      <option key={parentesco} value={parentesco}>
-                        {parentesco}
-                      </option>
-                    ))}
+                    <option>Madre</option>
+                    <option>Padre</option>
+                    <option>Tutor legal</option>
+                    <option>Otro</option>
                   </select>
                 </label>
 
@@ -616,13 +679,56 @@ export default function RegistrarAlumno({ alVolver }: Props) {
             )}
           </div>
         )}
-        {paso === 2 && (
+        {paso === 3 && (
+          <div>
+            <p>
+              En esta primera versión puedes continuar sin adjuntar documentos.
+              La carga de archivos se implementará posteriormente.
+            </p>
+            <div className="registro-documentos">
+              {['Acta de nacimiento', 'CURP', 'Comprobante de domicilio',
+                'Certificado de estudios'].map((documento) => (
+                <label key={documento}>
+                  <input type="checkbox"
+                    checked={datos.documentos.includes(documento)}
+                    onChange={(e) => setDatos((actuales) => ({
+                      ...actuales,
+                      documentos: e.target.checked
+                        ? [...actuales.documentos, documento]
+                        : actuales.documentos.filter((d) => d !== documento),
+                    }))}
+                  />
+                  {documento} (marcar como entregado)
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {paso === 4 && (
           <div className="registro-resumen">
             <h3>Revisar información</h3>
             <p><strong>Alumno:</strong> {datos.nombre} {datos.apellidoPaterno} {datos.apellidoMaterno}</p>
             <p><strong>CURP:</strong> {datos.curp.toUpperCase()}</p>
             <p><strong>Fecha de nacimiento:</strong> {datos.fechaNacimiento}</p>
+            <p><strong>Grado y grupo:</strong> {datos.grado} {datos.grupo}</p>
+            <p><strong>Turno:</strong> {datos.turno}</p>
             <p><strong>Tutor:</strong> {datos.tutorNombre} ({datos.tutorParentesco})</p>
+            <div className="registro-documentos-resumen">
+  <h3>Documentos seleccionados</h3>
+  {datos.documentos.length > 0 ? (
+    <ul>
+      {datos.documentos.map((documento) => (
+        <li key={documento}>
+          <span className="registro-documento-icono">✓</span>
+          {documento}
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <p>No se seleccionaron documentos.</p>
+  )}
+</div>
             <p className="registro-aviso">
               Al confirmar se registrará el alumno en el sistema.
               Verifica que los datos sean correctos antes de continuar.
@@ -648,7 +754,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
           </button>
 
           <button type="submit" className="boton-primario-alumnos" disabled={guardandoAlumno}>
-            {guardandoAlumno ? 'Guardando...' : paso === 2 ? 'Confirmar registro' : 'Siguiente'}
+            {guardandoAlumno ? 'Guardando...' : paso === 4 ? 'Confirmar registro' : 'Siguiente'}
           </button>
         </footer>
       </form>
@@ -658,7 +764,7 @@ export default function RegistrarAlumno({ alVolver }: Props) {
             <div className="kgm-modal-icono" aria-hidden="true">✓</div>
             <h3 id="kgm-modal-titulo">¿Confirmar registro del alumno?</h3>
             <p>Se registrará a <strong>{datos.nombre} {datos.apellidoPaterno} {datos.apellidoMaterno}</strong> en el sistema KGM.</p>
-            <p className="kgm-modal-detalle">Tutor: {datos.tutorNombre} ({datos.tutorParentesco})</p>
+            <p className="kgm-modal-detalle">{datos.grado} {datos.grupo} · {datos.turno} · Tutor: {datos.tutorNombre}</p>
             <div className="kgm-modal-acciones">
               <button type="button" className="registro-secundario" disabled={guardandoAlumno} onClick={() => setModalConfirmacion(false)}>Cancelar</button>
               <button type="button" className="boton-primario-alumnos" disabled={guardandoAlumno}
