@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   actualizarRolUsuario,
   actualizarEstadoUsuario,
@@ -13,7 +13,6 @@ import {
 } from '../services/usuariosServicio'
 import '../styles/usuariosRegistro.css'
 import '../styles/gestionRoles.css'
-import ModalConfirmarEstado from '../components/ModalConfirmarEstado'
 
 const ETIQUETA_ROL: Record<RolUsuarioApi, string> = {
   ADMINISTRADOR: 'Administrador',
@@ -45,11 +44,8 @@ export default function GestionRoles({
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [error, setError] = useState('')
-  const [usuarioPendiente, setUsuarioPendiente] = useState<UsuarioResumen | null>(null)
-  const [accionPendiente, setAccionPendiente] = useState<'activar' | 'desactivar' | null>(null)
-  const botonOrigenRef = useRef<HTMLButtonElement | null>(null)
 
-  function cambiarEstado(usuario: UsuarioResumen, boton: HTMLButtonElement) {
+  async function cambiarEstado(usuario: UsuarioResumen) {
     const activar = usuario.estado === 'INACTIVO'
 
     if (!activar && sesion?.id === usuario.id) {
@@ -58,15 +54,11 @@ export default function GestionRoles({
       return
     }
 
-    botonOrigenRef.current = boton
-    setUsuarioPendiente(usuario)
-    setAccionPendiente(activar ? 'activar' : 'desactivar')
-  }
-
-  async function confirmarEstado() {
-    if (!usuarioPendiente || !accionPendiente) return
-    const usuario = usuarioPendiente
-    const activar = accionPendiente === 'activar'
+    const accion = activar ? 'activar' : 'desactivar'
+    const confirmado = window.confirm(
+      `¿Confirmas ${accion} la cuenta de ${usuario.nombre}?`,
+    )
+    if (!confirmado) return
 
     setGuardando(true)
     setError('')
@@ -94,9 +86,6 @@ export default function GestionRoles({
       )
     } finally {
       setGuardando(false)
-      setUsuarioPendiente(null)
-      setAccionPendiente(null)
-      requestAnimationFrame(() => botonOrigenRef.current?.focus())
     }
   }
 
@@ -487,7 +476,7 @@ export default function GestionRoles({
                     <button
                       className="usuario-boton usuario-boton--texto"
                       disabled={guardando || sesion?.id === usuario.id && usuario.estado === 'ACTIVO'}
-                       onClick={(event) => cambiarEstado(usuario, event.currentTarget)}
+                      onClick={() => void cambiarEstado(usuario)}
                       type="button"
                     >
                       {usuario.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'}
@@ -518,19 +507,6 @@ export default function GestionRoles({
           Guardar cambios
         </button>
       </footer>
-      {usuarioPendiente && accionPendiente && (
-        <ModalConfirmarEstado
-          usuario={usuarioPendiente.nombre}
-          accion={accionPendiente}
-          cargando={guardando}
-          alConfirmar={() => void confirmarEstado()}
-          alCancelar={() => {
-            setUsuarioPendiente(null)
-            setAccionPendiente(null)
-            requestAnimationFrame(() => botonOrigenRef.current?.focus())
-          }}
-        />
-      )}
     </section>
   )
 }
