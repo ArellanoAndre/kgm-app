@@ -11,7 +11,7 @@ export class TutorApiError extends Error {
     this.name = 'TutorApiError'
     this.status = status
   }
-
+}
 export async function asociarTutorExistente(
   tutorId: number,
   alumnoId: number,
