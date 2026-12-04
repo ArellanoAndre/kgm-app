@@ -1,15 +1,18 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
-  cerrarSesionUsuario,
   crearUsuario as enviarCrearUsuario,
-  iniciarSesionUsuario,
   obtenerPerfilesDisponibles,
-  obtenerSesionUsuario,
   UsuarioApiError,
   type PerfilDisponible,
   type SesionUsuario,
 } from '../services/usuariosServicio'
 import '../styles/usuariosRegistro.css'
+
+type PropiedadesCrearUsuario = {
+  sesion: SesionUsuario | null
+  restaurandoSesion: boolean
+  alSesionExpirada: () => void
+}
 
 type RolFormulario = 'docente' | 'tutor' | 'administrador'
 type EstadoCarga = 'inactivo' | 'cargando' | 'listo' | 'error'
@@ -58,20 +61,17 @@ function iniciales(nombre: string): string {
     .toLocaleUpperCase()
 }
 
-export default function CrearUsuario() {
-  const [sesion, setSesion] = useState<SesionUsuario | null>(
-    obtenerSesionUsuario(),
-  )
+export default function CrearUsuario({
+  sesion,
+  restaurandoSesion,
+  alSesionExpirada,
+}: PropiedadesCrearUsuario) {
   const [rol, setRol] = useState<RolFormulario | null>(null)
   const [perfiles, setPerfiles] = useState<PerfilDisponible[]>([])
   const [estadoCarga, setEstadoCarga] = useState<EstadoCarga>('inactivo')
   const [errorCarga, setErrorCarga] = useState('')
   const [perfilId, setPerfilId] = useState('')
   const [contrasenaPerfil, setContrasenaPerfil] = useState('')
-  const [correoLogin, setCorreoLogin] = useState('')
-  const [contrasenaLogin, setContrasenaLogin] = useState('')
-  const [errorLogin, setErrorLogin] = useState('')
-  const [iniciandoSesion, setIniciandoSesion] = useState(false)
   const [datosAdministrador, setDatosAdministrador] =
     useState<DatosAdministrador>(ADMINISTRADOR_VACIO)
   const [mensaje, setMensaje] = useState('')
@@ -79,7 +79,6 @@ export default function CrearUsuario() {
   const [guardando, setGuardando] = useState(false)
   const [errorFoto, setErrorFoto] = useState('')
   const [fotoVista, setFotoVista] = useState('')
-
   useEffect(() => {
     return () => {
       if (fotoVista) URL.revokeObjectURL(fotoVista)
@@ -102,9 +101,7 @@ export default function CrearUsuario() {
       .catch((error: unknown) => {
         if (!vigente) return
         if (error instanceof UsuarioApiError && error.status === 401) {
-          cerrarSesionUsuario()
-          setSesion(null)
-          setErrorLogin('La sesión expiró. Inicia sesión de nuevo.')
+          alSesionExpirada()
         }
         setErrorCarga(
           error instanceof Error
@@ -117,7 +114,7 @@ export default function CrearUsuario() {
     return () => {
       vigente = false
     }
-  }, [rol, sesion])
+  }, [rol, sesion, alSesionExpirada])
 
   const personaSeleccionada = perfiles.find(
     (perfil) => String(perfil.id) === perfilId,
@@ -125,38 +122,6 @@ export default function CrearUsuario() {
   const nombrePersona = personaSeleccionada?.nombreCompleto ?? ''
   const correoPersona = personaSeleccionada?.correo ?? ''
   const perfilFoto = personaSeleccionada?.foto ?? null
-
-  async function iniciarSesion(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault()
-    setErrorLogin('')
-    setIniciandoSesion(true)
-    try {
-      const usuario = await iniciarSesionUsuario(correoLogin, contrasenaLogin)
-      setSesion(usuario)
-      setContrasenaLogin('')
-    } catch (error: unknown) {
-      setErrorLogin(
-        error instanceof Error
-          ? error.message
-          : 'No fue posible iniciar sesión.',
-      )
-    } finally {
-      setIniciandoSesion(false)
-    }
-  }
-
-  function cerrarSesion() {
-    cerrarSesionUsuario()
-    setSesion(null)
-    setRol(null)
-    setPerfilId('')
-    setPerfiles([])
-    setContrasenaPerfil('')
-    setDatosAdministrador(ADMINISTRADOR_VACIO)
-    setMensaje('')
-    setRegistroExitoso(false)
-    setEstadoCarga('inactivo')
-  }
 
   function seleccionarRol(nuevoRol: RolFormulario) {
     if (rol === nuevoRol) return
@@ -285,8 +250,8 @@ export default function CrearUsuario() {
       }
     } catch (error: unknown) {
       if (error instanceof UsuarioApiError && error.status === 401) {
-        cerrarSesion()
-        setErrorLogin('La sesión expiró. Inicia sesión de nuevo.')
+        alSesionExpirada()
+        setMensaje('La sesión expiró. Inicia sesión desde el icono de perfil.')
         return
       }
       setMensaje(
@@ -311,118 +276,72 @@ export default function CrearUsuario() {
         </div>
       </header>
 
-      <>
-        {!sesion && (
-          <form
-            className="usuario-panel usuario-login"
-            onSubmit={iniciarSesion}
-          >
+      {restaurandoSesion && !sesion && (
+        <div className="usuario-panel">
+          <div className="usuario-panel__titulo">
+            <div>
+              <h2>Verificando sesión…</h2>
+              <p>Comprobando si ya hay una sesión activa.</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!restaurandoSesion && !sesion && (
+        <div className="usuario-aviso" role="status">
+          <strong>Inicia sesión para continuar</strong>
+          <p>
+            Abre el icono de perfil en la barra superior para iniciar sesión
+            con tu cuenta.
+          </p>
+        </div>
+      )}
+
+      {sesion && sesion.rol !== 'ADMINISTRADOR' && (
+        <div className="usuario-aviso" role="status">
+          <strong>Creación de usuarios</strong>
+          <p>
+            Inicia sesión con una cuenta de administrador desde el icono de
+            perfil en la barra superior para registrar usuarios.
+          </p>
+        </div>
+      )}
+
+      {sesion?.rol === 'ADMINISTRADOR' && (
+        <>
+          <section aria-labelledby="crear-usuario-rol" className="usuario-panel">
             <div className="usuario-panel__titulo">
               <div>
-                <h2>Inicia sesión como administrador escolar</h2>
-                <p>
-                  Solo una cuenta de administrador puede consultar perfiles o
-                  crear usuarios.
-                </p>
+                <h2 id="crear-usuario-rol">1. Selecciona el tipo de usuario</h2>
+                <p>El rol determina qué perfil se vinculará con el nuevo acceso.</p>
               </div>
             </div>
-            <div className="usuario-login__rejilla">
-              <label className="usuario-campo">
-                <span>Correo institucional</span>
-                <input
-                  autoComplete="username"
-                  onChange={(evento) => setCorreoLogin(evento.target.value)}
-                  required
-                  type="email"
-                  value={correoLogin}
-                />
-              </label>
-              <label className="usuario-campo">
-                <span>Contraseña</span>
-                <input
-                  autoComplete="current-password"
-                  onChange={(evento) => setContrasenaLogin(evento.target.value)}
-                  required
-                  type="password"
-                  value={contrasenaLogin}
-                />
-              </label>
+
+            <div className="usuario-roles">
+              {ROLES.map((opcion) => (
+                <button
+                  aria-pressed={rol === opcion.id}
+                  className={`usuario-rol${rol === opcion.id ? ' usuario-rol--activo' : ''}`}
+                  key={opcion.id}
+                  onClick={() => seleccionarRol(opcion.id)}
+                  type="button"
+                >
+                  <span aria-hidden="true" className="usuario-rol__icono">
+                    {opcion.id === 'docente' ? 'D' : opcion.id === 'tutor' ? 'T' : 'A'}
+                  </span>
+                  <span>
+                    <strong>{opcion.nombre}</strong>
+                    <small>{opcion.descripcion}</small>
+                  </span>
+                  <span aria-hidden="true" className="usuario-rol__radio" />
+                </button>
+              ))}
             </div>
-            {errorLogin && (
-              <p className="usuario-mensaje usuario-mensaje--error" role="alert">
-                {errorLogin}
-              </p>
-            )}
-            <footer className="usuario-formulario__acciones">
-              <button
-                className="usuario-boton usuario-boton--primario"
-                disabled={iniciandoSesion}
-                type="submit"
-              >
-                {iniciandoSesion ? 'Validando…' : 'Iniciar sesión'}
-              </button>
-            </footer>
-            <div className="usuario-aviso" role="note">
-              <strong>¿Es el primer administrador?</strong>
-              <p>
-                El administrador inicial se aprovisiona una sola vez desde un
-                entorno confiable con el secreto de bootstrap del servidor.
-                Nunca introduzcas ese secreto en esta pantalla ni lo incluyas
-                en el frontend.
-              </p>
-            </div>
-          </form>
-        )}
+          </section>
+        </>
+      )}
 
-        {sesion?.rol === 'ADMINISTRADOR' && (
-          <>
-            <div className="usuario-sesion">
-              <div>
-                <strong>Sesión de administrador</strong>
-                <span>{sesion.nombre} · {sesion.email}</span>
-              </div>
-              <button
-                className="usuario-boton usuario-boton--secundario"
-                onClick={cerrarSesion}
-                type="button"
-              >
-                Cerrar sesión
-              </button>
-            </div>
-
-            <section aria-labelledby="crear-usuario-rol" className="usuario-panel">
-              <div className="usuario-panel__titulo">
-                <div>
-                  <h2 id="crear-usuario-rol">1. Selecciona el tipo de usuario</h2>
-                  <p>El rol determina qué perfil se vinculará con el nuevo acceso.</p>
-                </div>
-              </div>
-
-              <div className="usuario-roles">
-                {ROLES.map((opcion) => (
-                  <button
-                    aria-pressed={rol === opcion.id}
-                    className={`usuario-rol${rol === opcion.id ? ' usuario-rol--activo' : ''}`}
-                    key={opcion.id}
-                    onClick={() => seleccionarRol(opcion.id)}
-                    type="button"
-                  >
-                    <span aria-hidden="true" className="usuario-rol__icono">
-                      {opcion.id === 'docente' ? 'D' : opcion.id === 'tutor' ? 'T' : 'A'}
-                    </span>
-                    <span>
-                      <strong>{opcion.nombre}</strong>
-                      <small>{opcion.descripcion}</small>
-                    </span>
-                    <span aria-hidden="true" className="usuario-rol__radio" />
-                  </button>
-                ))}
-              </div>
-            </section>
-          </>
-        )}
-
-        {sesion?.rol === 'ADMINISTRADOR' && rol && (
+      {sesion?.rol === 'ADMINISTRADOR' && rol && (
           <form className="usuario-panel usuario-formulario" onSubmit={manejarEnvio}>
             <div className="usuario-panel__titulo">
               <div>
@@ -523,7 +442,7 @@ export default function CrearUsuario() {
                       )}
                     </div>
                   </>
-                )}
+              )}
               </>
             )}
 
@@ -692,7 +611,6 @@ export default function CrearUsuario() {
             </footer>
           </form>
         )}
-      </>
     </section>
   )
 }

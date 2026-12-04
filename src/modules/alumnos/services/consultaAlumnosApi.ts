@@ -1,6 +1,8 @@
 import type { AlumnoConsulta } from '../types/AlumnoConsulta'
-
-const API = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:3000'
+import {
+  obtenerSesionUsuario,
+  solicitarApiConSesion,
+} from '../../usuarios/services/usuariosServicio'
 
 type AlumnoApi = {
   id: number
@@ -12,6 +14,16 @@ type AlumnoApi = {
   grupo: string | null
   cicloEscolar: string | null
   turno: string | null
+  estado: string
+}
+
+type AlumnoVinculadoApi = {
+  id: number
+  nombre: string
+  curp: string
+  grado: string | null
+  grupo: string | null
+  ciclo: string | null
   estado: string
 }
 
@@ -39,7 +51,7 @@ type DetalleApi = {
 }
 
 async function solicitar<T>(ruta: string): Promise<T> {
-  const respuesta = await fetch(`${API}${ruta}`)
+  const respuesta = await solicitarApiConSesion(ruta)
 
   if (!respuesta.ok) {
     throw new Error(`Error HTTP ${respuesta.status}`)
@@ -49,6 +61,34 @@ async function solicitar<T>(ruta: string): Promise<T> {
 }
 
 export async function consultarAlumnos(): Promise<AlumnoConsulta[]> {
+  const esTutor = obtenerSesionUsuario()?.rol === 'TUTOR'
+
+  if (esTutor) {
+    const alumnos = await solicitar<AlumnoVinculadoApi[]>('/tutores/me/alumnos')
+
+    return alumnos.map((alumno) => ({
+      id: alumno.id,
+      nombre: alumno.nombre,
+      apellidoPaterno: '',
+      apellidoMaterno: '',
+      curp: alumno.curp,
+      fechaNacimiento: '',
+      genero: 'Prefiero no decirlo',
+      nacionalidad: '',
+      telefono: '',
+      correo: '',
+      direccion: '',
+      grado: alumno.grado ?? '',
+      grupo: alumno.grupo ?? '',
+      cicloEscolar: alumno.ciclo ?? '',
+      turno: '',
+      estado: alumno.estado === 'Activo' ? 'Activo' : 'Sin asignación',
+      fechaIngreso: '',
+      observaciones: '',
+      tutores: [],
+    }))
+  }
+
   const alumnos = await solicitar<AlumnoApi[]>('/alumnos?escuelaId=1')
 
   return alumnos.map((alumno) => ({

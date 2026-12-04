@@ -1,6 +1,6 @@
 import type { CrearTutor, Tutor } from '../types/Tutor'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ?? 'http://localhost:3000'
 const ESCUELA_ID = Number(import.meta.env.VITE_ESCUELA_ID ?? 1)
 
 export class TutorApiError extends Error {
@@ -11,6 +11,20 @@ export class TutorApiError extends Error {
     this.name = 'TutorApiError'
     this.status = status
   }
+
+export async function asociarTutorExistente(
+  tutorId: number,
+  alumnoId: number,
+  parentesco: string,
+): Promise<Tutor> {
+  const params = new URLSearchParams({ escuelaId: String(ESCUELA_ID) })
+  const response = await solicitarApiConSesion(`/tutores/${tutorId}/alumnos?${params}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alumnoId, parentesco, esPrincipal: true }),
+  })
+  return respuesta<Tutor>(response)
+}
 }
 
 async function respuesta<T>(response: Response): Promise<T> {
@@ -28,7 +42,7 @@ async function respuesta<T>(response: Response): Promise<T> {
 }
 
 export async function crearTutor(datos: Omit<CrearTutor, 'escuelaId'>): Promise<Tutor> {
-  const response = await fetch(`${API_URL}/tutores`, {
+  const response = await solicitarApiConSesion('/tutores', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...datos, escuelaId: ESCUELA_ID }),
@@ -39,6 +53,6 @@ export async function crearTutor(datos: Omit<CrearTutor, 'escuelaId'>): Promise<
 export async function consultarTutores(search = ''): Promise<Tutor[]> {
   const params = new URLSearchParams({ escuelaId: String(ESCUELA_ID) })
   if (search.trim()) params.set('search', search.trim())
-  const response = await fetch(`${API_URL}/tutores?${params.toString()}`)
+  const response = await solicitarApiConSesion(`/tutores?${params.toString()}`)
   return respuesta<Tutor[]>(response)
 }

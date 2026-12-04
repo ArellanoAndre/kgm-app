@@ -1,12 +1,7 @@
 
 import { useState } from 'react'
 import type { AlumnoConsulta as Alumno } from '../types/AlumnoConsulta'
-
-export type ModoAccionAlumnos =
-  | 'completo'
-  | 'editar'
-  | 'tutor'
-  | 'expediente'
+import type { RolUsuarioApi } from '../../usuarios/services/usuariosServicio'
 
 type Propiedades = {
   alumnos: Alumno[]
@@ -15,7 +10,9 @@ type Propiedades = {
   alCambiarEstado: (alumno: Alumno) => void
   alRegistrarTutor: (alumno: Alumno) => void
   alAbrirExpediente: (alumno: Alumno) => void
-  modoAccion?: ModoAccionAlumnos
+  alAbrirKardex: (alumno: Alumno) => void
+  rolUsuario?: RolUsuarioApi | null
+  alumnoHistorialParaEnfocar?: number | null
 }
 
 export default function TablaAlumnos({
@@ -25,7 +22,9 @@ export default function TablaAlumnos({
   alCambiarEstado,
   alRegistrarTutor,
   alAbrirExpediente,
-  modoAccion = 'completo',
+  alAbrirKardex,
+  rolUsuario,
+  alumnoHistorialParaEnfocar,
 }: Propiedades) {
   const [opcionesAbiertasId, setOpcionesAbiertasId] =
     useState<Alumno['id'] | null>(null)
@@ -37,6 +36,11 @@ export default function TablaAlumnos({
       </p>
     )
   }
+
+  const puedeConsultarHistorial =
+    rolUsuario === 'ADMINISTRADOR' ||
+    rolUsuario === 'DOCENTE' ||
+    rolUsuario === 'TUTOR'
 
   return (
     <div className="tabla-alumnos__contenedor">
@@ -109,102 +113,89 @@ export default function TablaAlumnos({
 
                 <td>
                   <div className="tabla-alumnos__acciones">
-                    {modoAccion === 'editar' ? (
+                    <button
+                      type="button"
+                      onClick={() => alVer(alumno)}
+                    >
+                      Ver
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => alEditar(alumno)}
+                    >
+                      Editar
+                    </button>
+
+                    <details
+                      className="tabla-alumnos__mas-opciones"
+                      open={opcionesAbiertasId === alumno.id}
+                      onToggle={(evento) => {
+                        if (evento.currentTarget.open) {
+                          setOpcionesAbiertasId(alumno.id)
+                        } else {
+                          setOpcionesAbiertasId((actual) =>
+                            actual === alumno.id
+                              ? null
+                              : actual
+                          )
+                        }
+                      }}
+                    >
+                      <summary>Más opciones</summary>
+
+                      {alumno.estado !== 'Egresado' && (
+                        <button
+                          className="tabla-alumnos__opcion-baja"
+                          type="button"
+                          onClick={() =>
+                            alCambiarEstado(alumno)
+                          }
+                        >
+                          {alumno.estado === 'Activo'
+                            ? 'Dar de baja'
+                            : 'Reactivar'}
+                        </button>
+                      )}
+
                       <button
+                        className="tabla-alumnos__opcion-tutor"
                         type="button"
-                        onClick={() => alEditar(alumno)}
-                      >
-                        Editar
-                      </button>
-                    ) : modoAccion === 'tutor' ? (
-                      <button
-                        type="button"
-                        onClick={() => alRegistrarTutor(alumno)}
+                        onClick={() =>
+                          alRegistrarTutor(alumno)
+                        }
                       >
                         Registrar tutor
                       </button>
-                    ) : modoAccion === 'expediente' ? (
+
                       <button
+                        className="tabla-alumnos__opcion-expediente"
                         type="button"
-                        onClick={() => alAbrirExpediente(alumno)}
+                        onClick={() =>
+                          alAbrirExpediente(alumno)
+                        }
                       >
                         Expediente digital
                       </button>
-                    ) : (
-                      <>
+
+                      {puedeConsultarHistorial && (
                         <button
+                          className="tabla-alumnos__opcion-kardex"
                           type="button"
-                          onClick={() => alVer(alumno)}
+                          data-alumno-historial-id={alumno.id}
+                          autoFocus={alumno.id === alumnoHistorialParaEnfocar}
+                          onClick={() => alAbrirKardex(alumno)}
                         >
-                          Ver
+                          Ver historial académico
                         </button>
+                      )}
 
-                        <button
-                          type="button"
-                          onClick={() => alEditar(alumno)}
-                        >
-                          Editar
-                        </button>
-
-                        <details
-                          className="tabla-alumnos__mas-opciones"
-                          open={opcionesAbiertasId === alumno.id}
-                          onToggle={(evento) => {
-                            if (evento.currentTarget.open) {
-                              setOpcionesAbiertasId(alumno.id)
-                            } else {
-                              setOpcionesAbiertasId((actual) =>
-                                actual === alumno.id
-                                  ? null
-                                  : actual
-                              )
-                            }
-                          }}
-                        >
-                          <summary>Más opciones</summary>
-
-                          {alumno.estado !== 'Egresado' && (
-                            <button
-                              className="tabla-alumnos__opcion-baja"
-                              type="button"
-                              onClick={() =>
-                                alCambiarEstado(alumno)
-                              }
-                            >
-                              {alumno.estado === 'Activo'
-                                ? 'Dar de baja'
-                                : 'Reactivar'}
-                            </button>
-                          )}
-
-                          <button
-                            className="tabla-alumnos__opcion-tutor"
-                            type="button"
-                            onClick={() =>
-                              alRegistrarTutor(alumno)
-                            }
-                          >
-                            Registrar tutor
-                          </button>
-
-                          <button
-                            className="tabla-alumnos__opcion-expediente"
-                            type="button"
-                            onClick={() =>
-                              alAbrirExpediente(alumno)
-                            }
-                          >
-                            Expediente digital
-                          </button>
-
-                          {alumno.estado === 'Egresado' && (
-                            <span className="tabla-alumnos__sin-opciones">
-                              Sin acciones disponibles
-                            </span>
-                          )}
-                        </details>
-                      </>
-                    )}
+                      {alumno.estado === 'Egresado' && (
+                        <span className="tabla-alumnos__sin-opciones">
+                          Sin acciones disponibles
+                        </span>
+                      )}
+                    </details>
                   </div>
                 </td>
               </tr>

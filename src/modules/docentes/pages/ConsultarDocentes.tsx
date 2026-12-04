@@ -126,6 +126,7 @@ function ConsultarDocentes({
   if (docenteEnEdicion !== null) {
     return (
       <EditarDocente
+        key={docenteEnEdicion}
         alCancelar={() => setDocenteEnEdicion(null)}
         alGuardar={guardarEdicion}
         docenteId={docenteEnEdicion}

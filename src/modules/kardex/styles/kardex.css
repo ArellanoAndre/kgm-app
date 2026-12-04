@@ -1,0 +1,255 @@
+.pagina-kardex {
+  display: grid;
+  gap: 18px;
+  width: min(100%, 1240px);
+  margin: 0 auto;
+  padding: 30px 32px 56px;
+  color: #182230;
+}
+
+.kardex-encabezado {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.kardex-encabezado h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.kardex-encabezado p {
+  margin: 5px 0 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.kardex-volver,
+.kardex-reintentar {
+  border: 0;
+  border-radius: 5px;
+  color: #2563eb;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.kardex-volver {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.kardex-reintentar {
+  padding: 9px 14px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  font-weight: 600;
+}
+
+.kardex-volver:focus-visible,
+.kardex-reintentar:focus-visible {
+  outline: 2px solid #93c5fd;
+  outline-offset: 2px;
+}
+
+.kardex-alumno {
+  display: grid;
+  gap: 3px;
+  padding: 16px 18px;
+  border: 1px solid #e4e8ee;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.kardex-alumno span {
+  color: #7b8493;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+
+.kardex-alumno strong {
+  font-size: 20px;
+}
+
+.kardex-alumno__datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin: 8px 0 0;
+}
+
+.kardex-alumno__datos div {
+  display: grid;
+  gap: 2px;
+}
+
+.kardex-alumno__datos dt {
+  color: #7b8493;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kardex-alumno__datos dd {
+  margin: 0;
+  font-size: 14px;
+}
+
+.kardex-ciclo {
+  overflow: hidden;
+  border: 1px solid #e4e8ee;
+  border-radius: 7px;
+  background: #fff;
+  box-shadow: 0 1px 2px #17203308;
+}
+
+.kardex-ciclo__encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 18px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.kardex-ciclo__encabezado h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.kardex-ciclo__encabezado p {
+  margin: 4px 0 0;
+  color: #7b8493;
+  font-size: 12px;
+}
+
+.kardex-ciclo__promedio {
+  display: grid;
+  gap: 3px;
+  min-width: 130px;
+  padding: 8px 12px;
+  border-radius: 5px;
+  background: #f8fafc;
+  text-align: right;
+}
+
+.kardex-ciclo__promedio span {
+  color: #7b8493;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kardex-ciclo__promedio strong {
+  color: #2563eb;
+  font-size: 17px;
+}
+
+.kardex-tabla__desplazamiento {
+  overflow-x: auto;
+}
+
+.kardex-tabla {
+  width: 100%;
+  min-width: 590px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.kardex-tabla__caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.kardex-tabla th,
+.kardex-tabla td {
+  padding: 11px 15px;
+  border-bottom: 1px solid #edf0f3;
+}
+
+.kardex-tabla thead th {
+  color: #657084;
+  background: #fafbfc;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kardex-tabla tbody th {
+  color: #182230;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.kardex-tabla tbody th span,
+.kardex-tabla tbody th small {
+  display: block;
+}
+
+.kardex-tabla tbody th small {
+  margin-top: 3px;
+  color: #7b8493;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.kardex-tabla td {
+  color: #596273;
+  font-size: 13px;
+}
+
+.kardex-tabla td:last-child {
+  color: #303948;
+  font-weight: 700;
+}
+
+.kardex-calificacion--baja {
+  color: #b42318 !important;
+  background: #fff1f0;
+  font-weight: 700;
+}
+
+.kardex-estado {
+  padding: 28px 20px;
+  border: 1px solid #e4e8ee;
+  border-radius: 7px;
+  background: #fff;
+  color: #6b7280;
+  text-align: center;
+}
+
+.kardex-estado--error {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  color: #b42318;
+  background: #fff1f0;
+  border-color: #fecdca;
+}
+
+@media (max-width: 700px) {
+  .pagina-kardex {
+    padding: 20px 14px 40px;
+  }
+
+  .kardex-encabezado,
+  .kardex-ciclo__encabezado {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .kardex-ciclo__promedio {
+    width: 100%;
+    text-align: left;
+  }
+}

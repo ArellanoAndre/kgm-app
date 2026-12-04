@@ -1,21 +1,21 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   MODULOS_BARRA_LATERAL,
-  OPCIONES_ALUMNOS,
   OPCIONES_GESTION_ACADEMICA,
   OPCIONES_USUARIOS,
+  modulosPermitidosParaRol,
   type ModuloId,
-  type OpcionAlumnosId,
   type OpcionGestionAcademicaId,
   type OpcionUsuariosId,
 } from './modulosBarraLateral'
+import type { RolUsuarioApi } from '../../modules/usuarios/services/usuariosServicio'
 import './BarraLateral.css'
 
 type PropiedadesBarraLateral = {
+  rolUsuario: RolUsuarioApi | null
   moduloActivo: ModuloId
   alCambiarModulo: (modulo: ModuloId) => void
-  opcionAlumnosActiva: OpcionAlumnosId | null
-  alCambiarOpcionAlumnos: (opcion: OpcionAlumnosId) => void
   opcionGestionAcademicaActiva: OpcionGestionAcademicaId | null
   alCambiarOpcionGestionAcademica: (opcion: OpcionGestionAcademicaId) => void
   opcionUsuariosActiva: OpcionUsuariosId | null
@@ -41,6 +41,11 @@ function IconoModulo({ nombre }: { nombre: (typeof MODULOS_BARRA_LATERAL)[number
       <>
         <circle cx="12" cy="8" r="4" />
         <path d="M5 21v-2a7 7 0 0 1 14 0v2" />
+      </>
+    ),
+    calificaciones: (
+      <>
+        <path d="M5 20V10M12 20V4M19 20v-7" />
       </>
     ),
     grafica: (
@@ -84,18 +89,15 @@ function FlechaSubmenu({ abierta }: { abierta: boolean }) {
 }
 
 function BarraLateral({
+  rolUsuario,
   moduloActivo,
   alCambiarModulo,
-  opcionAlumnosActiva,
-  alCambiarOpcionAlumnos,
   opcionGestionAcademicaActiva,
   alCambiarOpcionGestionAcademica,
   opcionUsuariosActiva,
   alCambiarOpcionUsuarios,
 }: PropiedadesBarraLateral) {
-  const [alumnosAbierto, setAlumnosAbierto] = useState(
-    moduloActivo === 'alumnos' || opcionAlumnosActiva !== null,
-  )
+  const modulosPermitidos = modulosPermitidosParaRol(rolUsuario)
   const [gestionAcademicaAbierta, setGestionAcademicaAbierta] = useState(
     moduloActivo === 'gestion-academica' || opcionGestionAcademicaActiva !== null,
   )
@@ -103,14 +105,13 @@ function BarraLateral({
     moduloActivo === 'usuarios' || opcionUsuariosActiva !== null,
   )
 
-  const haySubmenuAbierto =
-    alumnosAbierto || gestionAcademicaAbierta || usuariosAbierto
+  const haySubmenuAbierto = gestionAcademicaAbierta || usuariosAbierto
 
   return (
     <aside
       className={`barra-lateral${haySubmenuAbierto ? ' barra-lateral--submenu-abierto' : ''}`}
     >
-      <a aria-label="Escuela, inicio" className="barra-lateral__marca" href="/">
+      <Link aria-label="Escuela, inicio" className="barra-lateral__marca" to="/">
         <span aria-hidden="true" className="barra-lateral__icono-marca">
           <svg fill="none" viewBox="0 0 24 24">
             <path
@@ -123,30 +124,27 @@ function BarraLateral({
           </svg>
         </span>
         <span className="barra-lateral__nombre-marca">Escuela</span>
-      </a>
+      </Link>
 
       <nav aria-label="Módulos" className="barra-lateral__navegacion">
         <p className="barra-lateral__etiqueta-seccion">Módulos</p>
         <ul className="barra-lateral__lista-modulos">
-          {MODULOS_BARRA_LATERAL.map((modulo) => {
-            const esAlumnos = modulo.id === 'alumnos'
+          {MODULOS_BARRA_LATERAL.filter((modulo) =>
+            modulosPermitidos.includes(modulo.id),
+          ).map((modulo) => {
             const esGestionAcademica = modulo.id === 'gestion-academica'
             const esUsuarios = modulo.id === 'usuarios'
-            const tieneSubmenu = esAlumnos || esGestionAcademica || esUsuarios
-            const submenuAbierto = esAlumnos
-              ? alumnosAbierto
-              : esGestionAcademica
-                ? gestionAcademicaAbierta
-                : esUsuarios
-                  ? usuariosAbierto
-                  : false
-            const opcionActiva = esAlumnos
-              ? opcionAlumnosActiva
-              : esGestionAcademica
-                ? opcionGestionAcademicaActiva
-                : esUsuarios
-                  ? opcionUsuariosActiva
-                  : null
+            const tieneSubmenu = esGestionAcademica || esUsuarios
+            const submenuAbierto = esGestionAcademica
+              ? gestionAcademicaAbierta
+              : esUsuarios
+                ? usuariosAbierto
+                : false
+            const opcionActiva = esGestionAcademica
+              ? opcionGestionAcademicaActiva
+              : esUsuarios
+                ? opcionUsuariosActiva
+                : null
 
             return (
               <li key={modulo.id}>
@@ -159,18 +157,9 @@ function BarraLateral({
                   aria-expanded={tieneSubmenu ? submenuAbierto : undefined}
                   className={`barra-lateral__modulo${moduloActivo === modulo.id ? ' barra-lateral__modulo--activo' : ''}`}
                   onClick={() => {
-                    if (esAlumnos) {
-                      alCambiarModulo('alumnos')
-                      setAlumnosAbierto((abierta) => !abierta)
-                      setGestionAcademicaAbierta(false)
-                      setUsuariosAbierto(false)
-                      return
-                    }
-
                     if (esGestionAcademica) {
                       alCambiarModulo('gestion-academica')
                       setGestionAcademicaAbierta((abierta) => !abierta)
-                      setAlumnosAbierto(false)
                       setUsuariosAbierto(false)
                       return
                     }
@@ -178,12 +167,10 @@ function BarraLateral({
                     if (esUsuarios) {
                       alCambiarModulo('usuarios')
                       setUsuariosAbierto((abierta) => !abierta)
-                      setAlumnosAbierto(false)
                       setGestionAcademicaAbierta(false)
                       return
                     }
 
-                    setAlumnosAbierto(false)
                     setGestionAcademicaAbierta(false)
                     setUsuariosAbierto(false)
                     alCambiarModulo(modulo.id)
@@ -195,31 +182,6 @@ function BarraLateral({
                   <span>{modulo.nombre}</span>
                   {tieneSubmenu && <FlechaSubmenu abierta={submenuAbierto} />}
                 </button>
-
-                {esAlumnos && alumnosAbierto && (
-                  <ul
-                    aria-label="Opciones de Alumnos"
-                    className="barra-lateral__lista-opciones"
-                  >
-                    {OPCIONES_ALUMNOS.map((opcion) => (
-                      <li key={opcion.id}>
-                        <button
-                          aria-current={
-                            opcionAlumnosActiva === opcion.id ? 'page' : undefined
-                          }
-                          className={`barra-lateral__opcion${opcionAlumnosActiva === opcion.id ? ' barra-lateral__opcion--activa' : ''}`}
-                          onClick={() => {
-                            alCambiarModulo('alumnos')
-                            alCambiarOpcionAlumnos(opcion.id)
-                          }}
-                          type="button"
-                        >
-                          {opcion.nombre}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
 
                 {esGestionAcademica && gestionAcademicaAbierta && (
                   <ul
@@ -236,7 +198,6 @@ function BarraLateral({
                           }
                           className={`barra-lateral__opcion${opcionGestionAcademicaActiva === opcion.id ? ' barra-lateral__opcion--activa' : ''}`}
                           onClick={() => {
-                            alCambiarModulo('gestion-academica')
                             alCambiarOpcionGestionAcademica(opcion.id)
                           }}
                           type="button"
@@ -261,7 +222,6 @@ function BarraLateral({
                             }
                             className={`barra-lateral__opcion${opcionUsuariosActiva === opcion.id ? ' barra-lateral__opcion--activa' : ''}`}
                             onClick={() => {
-                              alCambiarModulo('usuarios')
                               alCambiarOpcionUsuarios(opcion.id)
                             }}
                             type="button"

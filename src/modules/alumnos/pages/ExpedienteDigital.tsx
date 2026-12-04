@@ -1,5 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { eliminarDocumento, listarDocumentos, subirDocumento, urlDocumento } from '../services/documentoService'
+import {
+  abrirDocumento,
+  descargarDocumento,
+  eliminarDocumento,
+  listarDocumentos,
+  subirDocumento,
+} from '../services/documentoService'
 import type { DocumentoAlumno } from '../types/documentos'
 import type { Alumno } from '../types/Alumno'
 import { obtenerAlumnoPorId } from '../services/alumnoService'
@@ -94,6 +100,17 @@ export default function ExpedienteDigital({ alumnoId, onVolver }: ExpedienteDigi
     }
   }
 
+  const manejarDocumento = async (
+    accion: () => Promise<void>,
+  ) => {
+    try {
+      setMensaje(null)
+      await accion()
+    } catch (error) {
+      setMensaje(error instanceof Error ? error.message : 'No fue posible abrir el documento.')
+    }
+  }
+
   return (
     <main className="expediente-page">
       <header className="expediente-heading">
@@ -134,7 +151,7 @@ export default function ExpedienteDigital({ alumnoId, onVolver }: ExpedienteDigi
 
       <section className="expediente-panel expediente-documents">
         <div className="expediente-panel-title"><div><h2>Documentos del alumno</h2><p>Consulta, descarga y administra los archivos subidos.</p></div><span className="expediente-count">{documentos.length} documentos</span></div>
-        {cargando ? <p className="expediente-empty">Cargando documentos…</p> : documentos.length === 0 ? <p className="expediente-empty">Todavía no hay documentos cargados.</p> : <div className="expediente-table-wrap"><table><thead><tr><th>DOCUMENTO</th><th>TIPO</th><th>FECHA</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>{documentos.map((documento) => <tr key={documento.id}><td><strong>{documento.nombreArchivo}</strong></td><td>{documento.tipo}</td><td>{fecha(documento.createdAt)}</td><td><em className="expediente-status">Validado</em></td><td><div className="expediente-actions"><a href={urlDocumento(documento.id)} target="_blank" rel="noreferrer">Ver</a><a href={urlDocumento(documento.id)} download={documento.nombreArchivo}>Descargar</a><button type="button" onClick={() => borrarDocumento(documento.id)}>Eliminar</button></div></td></tr>)}</tbody></table></div>}
+        {cargando ? <p className="expediente-empty">Cargando documentos…</p> : documentos.length === 0 ? <p className="expediente-empty">Todavía no hay documentos cargados.</p> : <div className="expediente-table-wrap"><table><thead><tr><th>DOCUMENTO</th><th>TIPO</th><th>FECHA</th><th>ESTADO</th><th>ACCIONES</th></tr></thead><tbody>{documentos.map((documento) => <tr key={documento.id}><td><strong>{documento.nombreArchivo}</strong></td><td>{documento.tipo}</td><td>{fecha(documento.createdAt)}</td><td><em className="expediente-status">Validado</em></td><td><div className="expediente-actions"><button type="button" onClick={() => void manejarDocumento(() => abrirDocumento(documento.id))}>Ver</button><button type="button" onClick={() => void manejarDocumento(() => descargarDocumento(documento.id, documento.nombreArchivo))}>Descargar</button><button type="button" onClick={() => borrarDocumento(documento.id)}>Eliminar</button></div></td></tr>)}</tbody></table></div>}
       </section>
     </main>
   )

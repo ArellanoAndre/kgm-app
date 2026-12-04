@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { crearTutor, consultarTutores, TutorApiError } from '../services/tutorService'
+import { asociarTutorExistente, crearTutor, consultarTutores, TutorApiError } from '../services/tutorService'
 import { obtenerAlumnoPorId } from '../services/alumnoService'
 import type { Alumno } from '../types/Alumno'
 import type { CrearTutor, Tutor } from '../types/Tutor'
@@ -46,6 +46,7 @@ export default function RegistrarTutor({ alumnoId, onCancel }: RegistrarTutorPro
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [exito, setExito] = useState(false)
+  const [tutorSeleccionadoId, setTutorSeleccionadoId] = useState<number | null>(null)
 
   useEffect(() => {
     obtenerAlumnoPorId(alumnoId).then(setAlumno).catch(() => setMensaje('No fue posible cargar el alumno.'))
@@ -62,6 +63,26 @@ export default function RegistrarTutor({ alumnoId, onCancel }: RegistrarTutorPro
     setDatos((actuales) => ({ ...actuales, [campo]: value }))
     setErrores((actuales) => ({ ...actuales, [campo]: undefined }))
     setMensaje(null)
+  }
+
+  async function asociarExistente() {
+    if (tutorSeleccionadoId === null || !datos.parentesco.trim()) {
+      setMensaje('Selecciona un tutor y especifica el parentesco.')
+      setExito(false)
+      return
+    }
+    setGuardando(true)
+    setMensaje(null)
+    try {
+      await asociarTutorExistente(tutorSeleccionadoId, alumnoId, datos.parentesco)
+      setTutores(await consultarTutores())
+      setTutorSeleccionadoId(null)
+      setExito(true)
+      setMensaje('Tutor asociado exitosamente.')
+    } catch (error: unknown) {
+      setExito(false)
+      setMensaje(error instanceof Error ? error.message : 'No fue posible asociar el tutor.')
+    } finally { setGuardando(false) }
   }
 
   async function enviar(event: FormEvent<HTMLFormElement>) {
@@ -118,7 +139,8 @@ export default function RegistrarTutor({ alumnoId, onCancel }: RegistrarTutorPro
         {tutoresFiltrados.length ? (
           <div className="tutor-associated-list">
             {tutoresFiltrados.map((tutor) => (
-              <article key={tutor.id}>
+              <article key={tutor.id} className={tutorSeleccionadoId === tutor.id ? 'tutor-seleccionado' : ''}>
+                <button type="button" disabled={guardando} onClick={() => setTutorSeleccionadoId(tutor.id)}>
                 <strong>{tutor.nombre} {tutor.apellidoPaterno}</strong>
                 <small>{tutor.parentesco}</small>
                 <b>TELÉFONO</b>
@@ -127,6 +149,7 @@ export default function RegistrarTutor({ alumnoId, onCancel }: RegistrarTutorPro
                 <span>{tutor.email || '—'}</span>
                 <b>DOMICILIO</b>
                 <span>{tutor.direccion || '—'}</span>
+                </button>
               </article>
             ))}
           </div>
@@ -137,6 +160,13 @@ export default function RegistrarTutor({ alumnoId, onCancel }: RegistrarTutorPro
       <section className="tutor-panel">
         <h2>Buscar tutor existente</h2>
         <input className="tutor-search" value={busqueda} onChange={(event) => setBusqueda(event.target.value)} placeholder="⌕  Buscar por nombre o correo…" />
+         <label>
+           <span>Parentesco del tutor seleccionado *</span>
+           <input value={datos.parentesco} onChange={(event) => cambiarCampo('parentesco', event.target.value)} />
+         </label>
+         <button className="button button--primary" type="button" disabled={guardando || tutorSeleccionadoId === null} onClick={() => void asociarExistente()}>
+           {guardando ? 'Guardando…' : 'Asociar tutor existente'}
+         </button>
       </section>
       <form className="tutor-panel tutor-form" onSubmit={enviar} noValidate>
         <h2>Datos del nuevo tutor</h2>
