@@ -25,7 +25,6 @@ export async function asociarTutorExistente(
   })
   return respuesta<Tutor>(response)
 }
-}
 
 async function respuesta<T>(response: Response): Promise<T> {
   if (!response.ok) {
