@@ -1,209 +1,416 @@
-import { useState } from 'react'
+import NavegacionCalificaciones from './modules/calificaciones/components/NavegacionCalificaciones'
+import { useCallback, useEffect, useState } from 'react'
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+  useRoutes,
+} from 'react-router-dom'
 import DashboardLayout from './components/layout/DashboardLayout'
+import DialogoPerfil from './components/layout/DialogoPerfil'
 import type {
   ModuloId,
-  OpcionAlumnosId,
   OpcionGestionAcademicaId,
   OpcionUsuariosId,
 } from './components/layout/modulosBarraLateral'
+import { modulosPermitidosParaRol } from './components/layout/modulosBarraLateral'
 import ExpedienteDigital from './modules/alumnos/pages/ExpedienteDigital'
 import RegistrarTutor from './modules/alumnos/pages/RegistrarTutor'
-import ConsultarAlumnos, { type ModoPaginaAlumnos } from './modules/alumnos/pages/ConsultarAlumnos'
+import ConsultarAlumnos from './modules/alumnos/pages/ConsultarAlumnos'
 import RegistrarAlumno from './modules/alumnos/pages/RegistrarAlumno'
 import ConsultarDocentes from './modules/docentes/pages/ConsultarDocentes'
+import ConsultarActualizarCalificaciones from './modules/calificaciones/pages/ConsultarActualizarCalificaciones'
 import AsignarAlumnoGrupo from './modules/gestion-academica/pages/AsignarAlumnoGrupo'
 import { GestionCiclosEscolares } from './modules/gestion-academica/pages/GestionCiclosEscolares'
 import { GestionGradosGrupos } from './modules/gestion-academica/pages/GestionGradosGrupos'
 import { GestionMaterias } from './modules/gestion-academica/pages/GestionMaterias'
 import { GestionAsignacionesAcademicas } from './modules/gestion-academica/pages/GestionAsignacionesAcademicas'
+import RegistrarCalificaciones from './modules/calificaciones/pages/RegistrarCalificaciones'
 import ReportesInicio from './modules/reportes/pages/ReportesInicio'
 import ReporteCalificaciones from './modules/reportes/pages/ReporteCalificaciones'
 import ControlAcceso from './modules/usuarios/pages/ControlAcceso'
 import CrearUsuario from './modules/usuarios/pages/CrearUsuario'
 import GestionRoles from './modules/usuarios/pages/GestionRoles'
+import {
+  cerrarSesionUsuario,
+  iniciarSesionUsuario,
+  obtenerSesionUsuario,
+  restaurarSesionUsuario,
+  type SesionUsuario,
+} from './modules/usuarios/services/usuariosServicio'
+import {
+  estadoRuta,
+  rutaModulo,
+  rutaOpcionGestionAcademica,
+  rutaOpcionUsuarios,
+  RUTAS_APP,
+} from './rutas'
 import './App.css'
 
-type VistaReportes = 'inicio' | 'calificaciones'
-
-function modoPaginaAlumnos(opcion: OpcionAlumnosId | null): ModoPaginaAlumnos {
-  if (opcion === 'editar-alumno') return 'editar'
-  if (opcion === 'registrar-tutor') return 'tutor'
-  if (opcion === 'expediente-digital') return 'expediente'
-  return 'consulta'
+function inicialesUsuario(nombre: string): string {
+  return nombre
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((parte) => parte[0])
+    .join('')
+    .toLocaleUpperCase()
 }
 
-export function App() {
-  const [moduloActivo, setModuloActivo] =
-    useState<ModuloId>('gestion-academica')
+function RutaRegistrarTutor() {
+  const navigate = useNavigate()
+  const { alumnoId } = useParams()
+  const id = Number(alumnoId)
 
-  const [opcionAlumnos, setOpcionAlumnos] =
-    useState<OpcionAlumnosId | null>(null)
-
-  const [opcionGestionAcademica, setOpcionGestionAcademica] =
-    useState<OpcionGestionAcademicaId | null>('grados-grupos')
-  const [opcionUsuarios, setOpcionUsuarios] =
-    useState<OpcionUsuariosId | null>(null)
-
-  const [busqueda, setBusqueda] = useState('')
-  const [vistaReportes, setVistaReportes] =
-    useState<VistaReportes>('inicio')
-  const [registrandoTutor, setRegistrandoTutor] = useState(false)
-  const [alumnoTutorId, setAlumnoTutorId] = useState<number | null>(null)
-  const [mostrandoExpediente, setMostrandoExpediente] = useState(false)
-
-  function cambiarModulo(modulo: ModuloId) {
-    setModuloActivo(modulo)
-    setOpcionAlumnos(null)
-    setOpcionGestionAcademica(null)
-    setOpcionUsuarios(null)
-    setRegistrandoTutor(false)
-    setAlumnoTutorId(null)
-    setMostrandoExpediente(false)
-
-    if (modulo === 'reportes') {
-      setVistaReportes('inicio')
-    }
-  }
-
-  function cambiarOpcionAlumnos(opcion: OpcionAlumnosId) {
-    setOpcionAlumnos(opcion)
-    setRegistrandoTutor(false)
-    setAlumnoTutorId(null)
-    setMostrandoExpediente(false)
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return <Navigate replace to={RUTAS_APP.alumnos.consulta} />
   }
 
   return (
-    <DashboardLayout
-      alCambiarBusqueda={setBusqueda}
-      alCambiarModulo={cambiarModulo}
-      alCambiarOpcionAlumnos={cambiarOpcionAlumnos}
-      alCambiarOpcionGestionAcademica={setOpcionGestionAcademica}
-      alCambiarOpcionUsuarios={setOpcionUsuarios}
-      inicialesUsuario="JU"
-      moduloActivo={moduloActivo}
-      nombreUsuario="Juan Pérez"
-      notificacionesPendientes={3}
-      opcionAlumnosActiva={opcionAlumnos}
-      opcionGestionAcademicaActiva={opcionGestionAcademica}
-      opcionUsuariosActiva={opcionUsuarios}
-      valorBusqueda={busqueda}
-    >
-      {moduloActivo === 'usuarios' ? (
-        opcionUsuarios === 'crear-usuario' ? (
-          <CrearUsuario />
-        ) : opcionUsuarios === 'gestion-roles' ? (
-          <GestionRoles />
-        ) : (
-          <ControlAcceso />
-        )
-      ) : moduloActivo === 'docentes' ? (
+    <RegistrarTutor
+      alumnoId={id}
+      onCancel={() => navigate(RUTAS_APP.alumnos.consulta)}
+    />
+  )
+}
+
+function RutaExpedienteDigital() {
+  const navigate = useNavigate()
+  const { alumnoId } = useParams()
+  const id = Number(alumnoId)
+
+  if (!Number.isSafeInteger(id) || id < 1) {
+    return <Navigate replace to={RUTAS_APP.alumnos.consulta} />
+  }
+
+  return (
+    <ExpedienteDigital
+      alumnoId={id}
+      onVolver={() => navigate(RUTAS_APP.alumnos.consulta)}
+    />
+  )
+}
+
+function PaginaNoEncontrada() {
+  return (
+    <section className="area-prueba" aria-labelledby="pagina-no-encontrada">
+      <div className="area-prueba__tarjeta">
+        <p className="area-prueba__etiqueta">Página no encontrada</p>
+        <h1 id="pagina-no-encontrada">No encontramos esa sección</h1>
+        <p>La dirección puede haber cambiado o no estar disponible.</p>
+        <Link to={RUTAS_APP.inicio}>Volver al inicio</Link>
+      </div>
+    </section>
+  )
+}
+
+function PaginaAcceso({
+  titulo,
+  mensaje,
+  textoAccion,
+  alAccionar,
+}: {
+  titulo: string
+  mensaje: string
+  textoAccion?: string
+  alAccionar?: () => void
+}) {
+  return (
+    <section className="area-prueba" aria-labelledby="pagina-acceso-titulo">
+      <div className="area-prueba__tarjeta">
+        <p className="area-prueba__etiqueta">Acceso al sistema</p>
+        <h1 id="pagina-acceso-titulo">{titulo}</h1>
+        <p>{mensaje}</p>
+        {textoAccion && alAccionar && (
+          <button
+            className="area-prueba__accion"
+            type="button"
+            onClick={alAccionar}
+          >
+            {textoAccion}
+          </button>
+        )}
+      </div>
+    </section>
+  )
+}
+
+export function App() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const rutaActual = estadoRuta(location.pathname)
+  const [sesion, setSesion] = useState<SesionUsuario | null>(
+    obtenerSesionUsuario(),
+  )
+  const [restaurandoSesion, setRestaurandoSesion] = useState(
+    () => obtenerSesionUsuario() === null,
+  )
+  const [perfilAbierto, setPerfilAbierto] = useState(false)
+  const [busqueda, setBusqueda] = useState('')
+
+  useEffect(() => {
+    let vigente = true
+    restaurarSesionUsuario()
+      .then((usuario) => {
+        if (vigente) setSesion(usuario)
+      })
+      .finally(() => {
+        if (vigente) setRestaurandoSesion(false)
+      })
+
+    return () => {
+      vigente = false
+    }
+  }, [])
+
+  async function iniciarSesion(email: string, password: string) {
+    setSesion(await iniciarSesionUsuario(email, password))
+  }
+
+  async function cerrarSesion() {
+    await cerrarSesionUsuario()
+    setSesion(null)
+  }
+
+  function cambiarModulo(modulo: ModuloId) {
+    navigate(rutaModulo(modulo))
+  }
+
+  function cambiarOpcionGestionAcademica(
+    opcion: OpcionGestionAcademicaId,
+  ) {
+    navigate(rutaOpcionGestionAcademica(opcion))
+  }
+
+  function cambiarOpcionUsuarios(opcion: OpcionUsuariosId) {
+    navigate(rutaOpcionUsuarios(opcion))
+  }
+
+  const invalidarSesion = useCallback(() => {
+    setSesion(null)
+    setPerfilAbierto(true)
+  }, [setPerfilAbierto])
+  const modulosPermitidos = modulosPermitidosParaRol(sesion?.rol ?? null)
+  const rutaInicio =
+    sesion?.rol === 'ADMINISTRADOR'
+      ? RUTAS_APP.alumnos.consulta
+      : sesion?.rol === 'DOCENTE'
+        ? RUTAS_APP.calificaciones.consultaActualizacion
+        : null
+
+  const contenido = useRoutes([
+    {
+      path: RUTAS_APP.inicio,
+      element: rutaInicio ? <Navigate replace to={rutaInicio} /> : null,
+    },
+    {
+      path: '/alumnos',
+      element: (
+        <ConsultarAlumnos
+          alNuevoAlumno={() => navigate(RUTAS_APP.alumnos.registrar)}
+          alRegistrarTutor={(alumno) =>
+            navigate(RUTAS_APP.alumnos.registrarTutor(alumno.id))
+          }
+          alAbrirExpediente={(alumno) =>
+            navigate(RUTAS_APP.alumnos.expediente(alumno.id))
+          }
+        />
+      ),
+    },
+    {
+      path: RUTAS_APP.alumnos.registrar,
+      element: (
+        <RegistrarAlumno
+          alVolver={() => navigate(RUTAS_APP.alumnos.consulta)}
+        />
+      ),
+    },
+    {
+      path: '/alumnos/:alumnoId/tutores/nuevo',
+      element: <RutaRegistrarTutor />,
+    },
+    {
+      path: '/alumnos/:alumnoId/expediente-digital',
+      element: <RutaExpedienteDigital />,
+    },
+    {
+      path: '/gestion-academica',
+      element: (
+        <Navigate
+          replace
+          to={RUTAS_APP.gestionAcademica.gradosGrupos}
+        />
+      ),
+    },
+    {
+      path: RUTAS_APP.gestionAcademica.ciclosEscolares,
+      element: <GestionCiclosEscolares />,
+    },
+    {
+      path: RUTAS_APP.gestionAcademica.gradosGrupos,
+      element: <GestionGradosGrupos />,
+    },
+    {
+      path: RUTAS_APP.gestionAcademica.materias,
+      element: <GestionMaterias />,
+    },
+    {
+      path: RUTAS_APP.gestionAcademica.asignarAlumnoGrupo,
+      element: <AsignarAlumnoGrupo />,
+    },
+    {
+      path: RUTAS_APP.gestionAcademica.asignarDocenteGrupoMateria,
+      element: <GestionAsignacionesAcademicas />,
+    },
+    {
+      path: RUTAS_APP.docentes,
+      element: (
         <ConsultarDocentes
           alLimpiarBusquedaGlobal={() => setBusqueda('')}
           busquedaGlobal={busqueda}
         />
-      ) : moduloActivo === 'alumnos' ? (
-        mostrandoExpediente ? (
-          <ExpedienteDigital
-            alumnoId={alumnoTutorId ?? 1}
-            onVolver={() => setMostrandoExpediente(false)}
-          />
-        ) : registrandoTutor && alumnoTutorId !== null ? (
-          <RegistrarTutor
-            alumnoId={alumnoTutorId}
-            onCancel={() => setRegistrandoTutor(false)}
-          />
-        ) : opcionAlumnos === 'registrar-alumno' ? (
-          <RegistrarAlumno
-            alVolver={() => setOpcionAlumnos('consultar-alumnos')}
-          />
-        ) : (
-          <ConsultarAlumnos
-            modo={modoPaginaAlumnos(opcionAlumnos)}
-            alNuevoAlumno={() => setOpcionAlumnos('registrar-alumno')}
-            alRegistrarTutor={(alumno) => {
-              setAlumnoTutorId(alumno.id)
-              setRegistrandoTutor(true)
-            }}
-            alAbrirExpediente={(alumno) => {
-              setAlumnoTutorId(alumno.id)
-              setMostrandoExpediente(true)
-            }}
-          />
-        )
-      ) : moduloActivo === 'reportes' &&
-        vistaReportes === 'calificaciones' ? (
-        <ReporteCalificaciones
-          alVolver={() => setVistaReportes('inicio')}
-        />
-      ) : moduloActivo === 'reportes' ? (
+      ),
+    },
+    {
+      path: '/calificaciones',
+      element: <Navigate replace to={RUTAS_APP.calificaciones.consultaActualizacion} />,
+    },
+    {
+      path: RUTAS_APP.calificaciones.registrar,
+      element: (
+        <>
+          <NavegacionCalificaciones />
+          <RegistrarCalificaciones />
+        </>
+      ),
+    },
+    {
+      path: RUTAS_APP.calificaciones.consultaActualizacion,
+      element: (
+        <>
+          <NavegacionCalificaciones />
+          <ConsultarActualizarCalificaciones />
+        </>
+      ),
+    },
+    {
+      path: RUTAS_APP.reportes.inicio,
+      element: (
         <ReportesInicio
           alAbrirCalificaciones={() =>
-            setVistaReportes('calificaciones')
+            navigate(RUTAS_APP.reportes.calificaciones)
           }
         />
-      ) : moduloActivo === 'gestion-academica' &&
-        opcionGestionAcademica === 'asignar-alumno-grupo' ? (
-        <AsignarAlumnoGrupo />
-      ) : moduloActivo === 'gestion-academica' &&
-        opcionGestionAcademica === 'ciclos-escolares' ? (
-        <GestionCiclosEscolares />
-      ) : moduloActivo === 'gestion-academica' &&
-        opcionGestionAcademica === 'grados-grupos' ? (
-        <GestionGradosGrupos />
-      ) : moduloActivo === 'gestion-academica' &&
-        opcionGestionAcademica === 'materias' ? (
-        <GestionMaterias />
-      ) : moduloActivo === 'gestion-academica' &&
-        opcionGestionAcademica === 'asignar-docente-grupo-materia' ? (
-        <GestionAsignacionesAcademicas />
-      ) : moduloActivo === 'gestion-academica' &&
-        opcionGestionAcademica ? (
-        <section
-          className="area-prueba"
-          aria-labelledby="opcion-gestion-academica"
-        >
-          <div className="area-prueba__tarjeta">
-            <p className="area-prueba__etiqueta">
-              Gestión académica
-            </p>
-            <h1 id="opcion-gestion-academica">
-              {{
-                'ciclos-escolares': 'Ciclos escolares',
-                'grados-grupos': 'Grados y grupos',
-                materias: 'Materias',
-                'asignar-alumno-grupo': 'Asignar alumno a grupo',
-                'asignar-docente-grupo-materia':
-                  'Asignar docente a grupo y materia',
-              }[opcionGestionAcademica]}
-            </h1>
-            <p>
-              Esta pantalla se implementará en el módulo de
-              Gestión académica.
-            </p>
-          </div>
-        </section>
+      ),
+    },
+    {
+      path: RUTAS_APP.reportes.calificaciones,
+      element: (
+        <ReporteCalificaciones
+          alVolver={() => navigate(RUTAS_APP.reportes.inicio)}
+        />
+      ),
+    },
+    {
+      path: '/usuarios',
+      element: <Navigate replace to={RUTAS_APP.usuarios.controlAcceso} />,
+    },
+    {
+      path: RUTAS_APP.usuarios.controlAcceso,
+      element: <ControlAcceso />,
+    },
+    {
+      path: RUTAS_APP.usuarios.crear,
+      element: (
+        <CrearUsuario
+          alSesionExpirada={invalidarSesion}
+          restaurandoSesion={restaurandoSesion}
+          sesion={sesion}
+        />
+      ),
+    },
+    {
+      path: RUTAS_APP.usuarios.roles,
+      element: (
+        <GestionRoles
+          alSesionExpirada={invalidarSesion}
+          restaurandoSesion={restaurandoSesion}
+          sesion={sesion}
+        />
+      ),
+    },
+    {
+      path: '*',
+      element: <PaginaNoEncontrada />,
+    },
+  ])
+  const contenidoProtegido =
+    restaurandoSesion ? (
+      <p role="status">Comprobando tu sesión...</p>
+    ) : location.pathname === RUTAS_APP.inicio ? (
+      sesion && rutaInicio ? (
+        contenido
+      ) : sesion ? (
+        <PaginaAcceso
+          titulo="No hay módulos disponibles"
+          mensaje="Tu rol todavía no tiene módulos habilitados. Consulta con un administrador."
+          textoAccion="Abrir perfil"
+          alAccionar={() => setPerfilAbierto(true)}
+        />
       ) : (
-        <section
-          className="area-prueba"
-          aria-labelledby="modulo-seleccionado"
-        >
-          <div className="area-prueba__tarjeta">
-            <p className="area-prueba__etiqueta">
-              Módulo seleccionado
-            </p>
-            <h1 id="modulo-seleccionado">
-              {moduloActivo === 'gestion-academica'
-                ? 'Gestión académica'
-                : 'Módulo seleccionado'}
-            </h1>
-            <p>
-              Esta pantalla se implementará en el módulo
-              correspondiente.
-            </p>
-          </div>
-        </section>
-      )}
-    </DashboardLayout>
+        <PaginaAcceso
+          titulo="Inicia sesión para continuar"
+          mensaje="Inicia sesión para ver los módulos disponibles para tu cuenta."
+          textoAccion="Iniciar sesión"
+          alAccionar={() => setPerfilAbierto(true)}
+        />
+      )
+    ) : !sesion ? (
+      <PaginaAcceso
+        titulo="Inicia sesión para continuar"
+        mensaje="Esta sección requiere una cuenta. Inicia sesión para consultar los módulos disponibles."
+        textoAccion="Iniciar sesión"
+        alAccionar={() => setPerfilAbierto(true)}
+      />
+    ) : !modulosPermitidos.includes(rutaActual.modulo) ? (
+      <PaginaAcceso
+        titulo="No tienes permiso para ver esta sección"
+        mensaje="La sección solicitada no está habilitada para tu rol."
+      />
+    ) : (
+      contenido
+    )
+
+  return (
+    <>
+      <DashboardLayout
+        alAbrirPerfil={() => setPerfilAbierto(true)}
+        alCambiarBusqueda={setBusqueda}
+        alCambiarModulo={cambiarModulo}
+        alCambiarOpcionGestionAcademica={cambiarOpcionGestionAcademica}
+        alCambiarOpcionUsuarios={cambiarOpcionUsuarios}
+        fotoUsuario={sesion?.foto ?? undefined}
+        inicialesUsuario={sesion ? inicialesUsuario(sesion.nombre) : ''}
+        moduloActivo={rutaActual.modulo}
+        nombreUsuario={sesion?.nombre ?? ''}
+        notificacionesPendientes={3}
+        opcionGestionAcademicaActiva={rutaActual.opcionGestionAcademica}
+        opcionUsuariosActiva={rutaActual.opcionUsuarios}
+        rolUsuario={sesion?.rol ?? null}
+        valorBusqueda={busqueda}
+      >
+        {contenidoProtegido}
+      </DashboardLayout>
+      <DialogoPerfil
+        abierto={perfilAbierto}
+        alCerrar={() => setPerfilAbierto(false)}
+        alCerrarSesion={cerrarSesion}
+        alIniciarSesion={iniciarSesion}
+        sesion={sesion}
+      />
+    </>
   )
 }
 

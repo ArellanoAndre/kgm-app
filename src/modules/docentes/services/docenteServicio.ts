@@ -1,4 +1,5 @@
 import type { DatosRegistroDocente, Docente, EstadoDocente } from '../types/Docente'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
 const API_URL = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? 'http://localhost:3000'
 const ESCUELA_ID = Number(import.meta.env.VITE_ESCUELA_ID)
@@ -87,15 +88,15 @@ async function procesarDocente(respuesta: Response): Promise<Docente> {
 }
 
 export async function obtenerDocentes(): Promise<Docente[]> {
-  const respuesta = await fetch(
-    `${API_URL}/docentes?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/docentes?escuelaId=${obtenerEscuelaId()}`,
   )
   return (await procesarRespuesta(respuesta)).map(mapearDocente)
 }
 
 export async function obtenerDocentePorId(id: number): Promise<Docente> {
-  const respuesta = await fetch(
-    `${API_URL}/docentes/${id}?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/docentes/${id}?escuelaId=${obtenerEscuelaId()}`,
   )
   return procesarDocente(respuesta)
 }
@@ -106,7 +107,7 @@ export async function registrarDocente(
   const formulario = crearFormulario(datos)
   formulario.set('escuelaId', String(obtenerEscuelaId()))
 
-  const respuesta = await fetch(`${API_URL}/docentes`, {
+  const respuesta = await solicitarApiConSesion('/docentes', {
     method: 'POST',
     body: formulario,
   })
@@ -117,8 +118,8 @@ export async function actualizarDocente(
   id: number,
   datos: DatosRegistroDocente,
 ): Promise<Docente> {
-  const respuesta = await fetch(
-    `${API_URL}/docentes/${id}?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/docentes/${id}?escuelaId=${obtenerEscuelaId()}`,
     {
       method: 'PATCH',
       body: crearFormulario(datos),
@@ -131,8 +132,8 @@ export async function actualizarEstadoDocente(
   id: number,
   estado: EstadoDocente,
 ): Promise<Docente> {
-  const respuesta = await fetch(
-    `${API_URL}/docentes/${id}?escuelaId=${obtenerEscuelaId()}`,
+  const respuesta = await solicitarApiConSesion(
+    `/docentes/${id}?escuelaId=${obtenerEscuelaId()}`,
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

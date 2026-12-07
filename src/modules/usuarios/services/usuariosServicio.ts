@@ -6,6 +6,32 @@ export type SesionUsuario = {
   email: string
   rol: RolUsuarioApi
   nombre: string
+  foto: string | null
+}
+
+
+export type EstadoUsuarioApi = 'ACTIVO' | 'INACTIVO'
+
+export type UsuarioResumen = {
+  id: number
+  nombre: string
+  email: string
+  rol: RolUsuarioApi
+  estado: EstadoUsuarioApi
+  createdAt: string | null
+  sesionAnteriorRevocada?: boolean
+}
+
+export type RolCatalogo = {
+  id: RolUsuarioApi
+  nombre: string
+  descripcion: string
+}
+
+export type FiltrosUsuarios = {
+  rol?: RolUsuarioApi
+  estado?: EstadoUsuarioApi
+  buscar?: string
 }
 
 export type PerfilDisponible = {
@@ -53,18 +79,42 @@ export class UsuarioApiError extends Error {
   }
 }
 
+type RespuestaSesion = {
+  accessToken: string
+  tokenType: string
+  expiresIn: number
+  usuario: SesionUsuario
+}
+
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
   'http://localhost:3000'
 
+const CREDENCIALES: RequestCredentials = 'include'
+const CABECERA_PORTAL = { 'X-KGM-Portal': 'admin' }
+
+const MENSAJE_SIN_CONEXION =
+  'No fue posible conectar con la API. Comprueba que esté disponible.'
+
 let tokenAcceso: string | null = null
 let sesionActual: SesionUsuario | null = null
 
-function obtenerToken(): string {
-  if (!tokenAcceso) {
-    throw new UsuarioApiError('La sesión expiró. Inicia sesión de nuevo.', 401)
+function limpiarSesion(): void {
+  tokenAcceso = null
+  sesionActual = null
+}
+
+function aplicarSesion(body: RespuestaSesion): SesionUsuario {
+  tokenAcceso = body.accessToken
+  sesionActual = {
+    ...body.usuario,
+    foto: body.usuario.foto
+      ? body.usuario.foto.startsWith('http')
+        ? body.usuario.foto
+        : `${API_URL}${body.usuario.foto.startsWith('/') ? '' : '/'}${body.usuario.foto}`
+      : null,
   }
-  return tokenAcceso
+  return sesionActual
 }
 
 async function procesarError(response: Response): Promise<never> {
@@ -82,13 +132,97 @@ async function procesarError(response: Response): Promise<never> {
   throw new UsuarioApiError(message, response.status)
 }
 
+async function renovarSesion(): Promise<SesionUsuario> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: CREDENCIALES,
+      headers: CABECERA_PORTAL,
+    })
+  } catch {
+    limpiarSesion()
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
+  }
+
+  if (!response.ok) {
+    limpiarSesion()
+    return procesarError(response)
+  }
+
+  const body = (await response.json()) as RespuestaSesion
+  return aplicarSesion(body)
+}
+
+async function solicitarConSesion(
+  ruta: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  if (!tokenAcceso) {
+    await renovarSesion()
+  }
+  if (!tokenAcceso) {
+    throw new UsuarioApiError('La sesión expiró. Inicia sesión de nuevo.', 401)
+  }
+
+  const ejecutar = (token: string): Promise<Response> => {
+    const headers = new Headers(init.headers)
+    headers.set('Authorization', `Bearer ${token}`)
+    return fetch(`${API_URL}${ruta}`, {
+      ...init,
+      credentials: CREDENCIALES,
+      headers,
+    })
+  }
+
+  let response: Response
+  try {
+    response = await ejecutar(tokenAcceso)
+  } catch {
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
+  }
+
+  if (response.status !== 401) return response
+
+  await renovarSesion()
+  if (!tokenAcceso) {
+    throw new UsuarioApiError('La sesión expiró. Inicia sesión de nuevo.', 401)
+  }
+
+  try {
+    return await ejecutar(tokenAcceso)
+  } catch {
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
+  }
+}
+
+export function solicitarApiConSesion(
+  ruta: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return solicitarConSesion(ruta, init)
+}
+
 export function obtenerSesionUsuario(): SesionUsuario | null {
   return sesionActual
 }
 
-export function cerrarSesionUsuario(): void {
-  tokenAcceso = null
-  sesionActual = null
+export async function restaurarSesionUsuario(): Promise<SesionUsuario | null> {
+  if (sesionActual) return sesionActual
+  try {
+    return await renovarSesion()
+  } catch {
+    return null
+  }
+}
+
+export async function cerrarSesionUsuario(): Promise<void> {
+  await fetch(`${API_URL}/auth/logout`, {
+    method: 'POST',
+    credentials: CREDENCIALES,
+    headers: CABECERA_PORTAL,
+  }).catch(() => undefined)
+  limpiarSesion()
 }
 
 export async function iniciarSesionUsuario(
@@ -99,51 +233,29 @@ export async function iniciarSesionUsuario(
   try {
     response = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim().toLocaleLowerCase(), password }),
+      credentials: CREDENCIALES,
+      headers: {
+        'Content-Type': 'application/json',
+        ...CABECERA_PORTAL,
+      },
+      body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
     })
   } catch {
-    throw new UsuarioApiError(
-      'No fue posible conectar con la API. Comprueba que esté disponible.',
-      0,
-    )
+    throw new UsuarioApiError(MENSAJE_SIN_CONEXION, 0)
   }
 
   if (!response.ok) return procesarError(response)
 
-  const body = (await response.json()) as {
-    accessToken: string
-    usuario: SesionUsuario
-  }
-  if (body.usuario.rol !== 'ADMINISTRADOR') {
-    throw new UsuarioApiError(
-      'Solo un administrador escolar puede acceder a la creación de usuarios.',
-      403,
-    )
-  }
-
-  tokenAcceso = body.accessToken
-  sesionActual = body.usuario
-  return body.usuario
+  const body = (await response.json()) as RespuestaSesion
+  return aplicarSesion(body)
 }
 
 export async function obtenerPerfilesDisponibles(
   rol: 'DOCENTE' | 'TUTOR',
 ): Promise<PerfilDisponible[]> {
-  let response: Response
-  try {
-    response = await fetch(
-      `${API_URL}/usuarios/opciones?rol=${encodeURIComponent(rol)}`,
-      {
-        headers: { Authorization: `Bearer ${obtenerToken()}` },
-      },
-    )
-  } catch {
-    throw new UsuarioApiError(
-      'No fue posible conectar con la API. Comprueba que esté disponible.',
-      0,
-    )
-  }
+  const response = await solicitarConSesion(
+    `/usuarios/opciones?rol=${encodeURIComponent(rol)}`,
+  )
   if (!response.ok) return procesarError(response)
 
   const perfiles = (await response.json()) as PerfilDisponible[]
@@ -161,39 +273,62 @@ export async function crearUsuario(
   datos: DatosCreacionUsuario,
 ): Promise<UsuarioCreado> {
   let response: Response
-  try {
-    if (datos.rol === 'ADMINISTRADOR') {
-      const body = new FormData()
-      body.set('rol', datos.rol)
-      body.set('nombre', datos.nombre)
-      body.set('email', datos.email.trim().toLocaleLowerCase())
-      body.set('telefono', datos.telefono)
-      body.set('password', datos.password)
-      if (datos.foto) body.set('foto', datos.foto)
 
-      response = await fetch(`${API_URL}/usuarios`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${obtenerToken()}` },
-        body,
-      })
-    } else {
-      response = await fetch(`${API_URL}/usuarios`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${obtenerToken()}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(datos),
-      })
-    }
-  } catch (error) {
-    if (error instanceof UsuarioApiError) throw error
-    throw new UsuarioApiError(
-      'No fue posible conectar con la API. Comprueba que esté disponible.',
-      0,
-    )
+  if (datos.rol === 'ADMINISTRADOR') {
+    const body = new FormData()
+    body.set('rol', datos.rol)
+    body.set('nombre', datos.nombre)
+    body.set('email', datos.email.trim().toLowerCase())
+    body.set('telefono', datos.telefono)
+    body.set('password', datos.password)
+    if (datos.foto) body.set('foto', datos.foto)
+
+    response = await solicitarConSesion('/usuarios', {
+      method: 'POST',
+      body,
+    })
+  } else {
+    response = await solicitarConSesion('/auth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos),
+    })
   }
 
   if (!response.ok) return procesarError(response)
   return (await response.json()) as UsuarioCreado
 }
+
+export async function obtenerCatalogoRoles(): Promise<RolCatalogo[]> {
+  const response = await solicitarConSesion('/usuarios/roles')
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as RolCatalogo[]
+}
+
+export async function listarUsuarios(
+  filtros: FiltrosUsuarios = {},
+): Promise<UsuarioResumen[]> {
+  const params = new URLSearchParams()
+  if (filtros.rol) params.set('rol', filtros.rol)
+  if (filtros.estado) params.set('estado', filtros.estado)
+  if (filtros.buscar?.trim()) params.set('buscar', filtros.buscar.trim())
+
+  const query = params.toString()
+  const response = await solicitarConSesion(`/usuarios${query ? `?${query}` : ''}`)
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as UsuarioResumen[]
+}
+
+export async function actualizarRolUsuario(
+  usuarioId: number,
+  rol: RolUsuarioApi,
+): Promise<UsuarioResumen> {
+  const response = await solicitarConSesion(`/usuarios/${usuarioId}/rol`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rol }),
+  })
+  if (!response.ok) return procesarError(response)
+  return (await response.json()) as UsuarioResumen
+}
+

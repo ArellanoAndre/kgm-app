@@ -3,6 +3,7 @@ import type {
   DatosAsignacionAcademica,
   OpcionesAsignacionAcademica,
 } from '../types/AsignacionAcademica'
+import { solicitarApiConSesion } from '../../usuarios/services/usuariosServicio'
 
 const API_URL =
   (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') ??
@@ -71,8 +72,8 @@ function mapearAsignacion(
 export async function obtenerAsignacionesAcademicas(): Promise<
   AsignacionAcademica[]
 > {
-  const respuesta = await fetch(
-    `${API_URL}/asignaciones-academicas?escuelaId=${ESCUELA_ID}`,
+  const respuesta = await solicitarApiConSesion(
+    `/asignaciones-academicas?escuelaId=${ESCUELA_ID}`,
   )
   const asignaciones =
     await procesarRespuesta<AsignacionAcademicaApi[]>(respuesta)
@@ -80,8 +81,8 @@ export async function obtenerAsignacionesAcademicas(): Promise<
 }
 
 export async function obtenerOpcionesAsignacionesAcademicas(): Promise<OpcionesAsignacionAcademica> {
-  const respuesta = await fetch(
-    `${API_URL}/asignaciones-academicas/opciones?escuelaId=${ESCUELA_ID}`,
+  const respuesta = await solicitarApiConSesion(
+    `/asignaciones-academicas/opciones?escuelaId=${ESCUELA_ID}`,
   )
   const opciones = await procesarRespuesta<OpcionesAsignacionApi>(respuesta)
   return {
@@ -96,7 +97,7 @@ export async function obtenerOpcionesAsignacionesAcademicas(): Promise<OpcionesA
 export async function crearAsignacionAcademica(
   datos: DatosAsignacionAcademica,
 ): Promise<AsignacionAcademica> {
-  const respuesta = await fetch(`${API_URL}/asignaciones-academicas`, {
+  const respuesta = await solicitarApiConSesion('/asignaciones-academicas', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -116,8 +117,8 @@ export async function actualizarAsignacionAcademica(
   id: number,
   datos: DatosAsignacionAcademica,
 ): Promise<AsignacionAcademica> {
-  const respuesta = await fetch(
-    `${API_URL}/asignaciones-academicas/${id}?escuelaId=${ESCUELA_ID}`,
+  const respuesta = await solicitarApiConSesion(
+    `/asignaciones-academicas/${id}?escuelaId=${ESCUELA_ID}`,
     {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
